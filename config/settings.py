@@ -59,6 +59,7 @@ LOCAL_APPS = [
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+AUTH_USER_MODEL = 'accounts.User' #use the custom user model defined in accounts/models.py
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
