@@ -127,7 +127,7 @@ Learn: settings, env vars, Postgres, custom user, the first test.
 
 Learn: ModelSerializer, ViewSets, routers, permissions, filtering, pagination.
 
-- [ ] `Category`: admin CRUD + `toggle-status` action; customers only see Active ones
+- [x] `Category`: admin CRUD + `toggle-status` action; customers only see Active ones
 - [ ] `Brand`: same as Category, plus `main_image` (`ImageField`)
 - [ ] `Product` + `ProductImage`: price, discount, quantity, category, optional brand, sub images
 - [ ] Customer endpoints are read-only (`ReadOnlyModelViewSet`); admin endpoints need `IsAdminRole`
