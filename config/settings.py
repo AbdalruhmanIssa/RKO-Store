@@ -91,6 +91,15 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
+# Django REST Framework
+# https://www.django-rest-framework.org/api-guide/settings/
+
+REST_FRAMEWORK = {
+    # APIClient sends JSON in tests (like a real client), not multipart form data
+    'TEST_REQUEST_DEFAULT_FORMAT': 'json',
+}
+
+
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 DATABASES = {'default': env.db('DATABASE_URL')}
