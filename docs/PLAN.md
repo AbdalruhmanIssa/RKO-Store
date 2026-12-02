@@ -93,7 +93,7 @@ catalog/
 | AY Shop (C#) | Django app | Notes |
 | --- | --- | --- |
 | `ApplicationUser` + `AccountController` | `accounts` | `AbstractUser` + `full_name`, `city`, `street`, `role` |
-| `BaseModel` (Id, CreatedAt, Status) | `common` | Abstract model; `Status` becomes `IntegerChoices` |
+| `BaseModel` (Id, CreatedAt, Status) | `common` | Abstract model; `Status` becomes `TextChoices`; adds `updated_at` |
 | `Category`, `Brand` + `ToggleStatus` | `catalog` | Admin CRUD + customer read-only |
 | `Product`, `ProductImage` | `catalog` | Price, discount, quantity, main image + sub images |
 | `Cart` | `cart` | Per-user, unique (user, product) |
@@ -109,19 +109,19 @@ Phases 0–8, plus 5.5 for background jobs, in order. Tick each task as it lands
 
 Learn: just enough Django to start the project without getting stuck.
 
-- [ ] Finish the Mosh video (skip the templates chapter)
-- [ ] Official Django tutorial, parts 1–2
+- [x] Finish the Mosh video (skip the templates chapter)
+- [x] Official Django tutorial, parts 1–2
 - [ ] Official DRF tutorial, parts 1–6
 
 ### Phase 1: Project skeleton (week 1)
 
 Learn: settings, env vars, Postgres, custom user, the first test.
 
-- [ ] Create the project and apps from "Target structure"; register them in `INSTALLED_APPS`
-- [ ] `.env` + django-environ; `DATABASES` points at Postgres
-- [ ] `accounts.User(AbstractUser)` with `full_name`, `city`, `street`, `role` (Customer / Admin / SuperAdmin); set `AUTH_USER_MODEL` **before the first migrate**
-- [ ] `common.BaseModel`: abstract, with `created_at` and `status` (Active / Inactive)
-- [ ] First test: create a user, assert its role defaults to Customer. Run `pytest` and get green
+- [x] Create the project and apps from "Target structure"; register them in `INSTALLED_APPS`
+- [x] `.env` + django-environ; `DATABASES` points at Postgres
+- [x] `accounts.User(AbstractUser)` with `full_name`, `city`, `street`, `role` (Customer / Admin / SuperAdmin); set `AUTH_USER_MODEL` **before the first migrate**
+- [x] `common.BaseModel`: abstract, with `created_at`, `updated_at` and `status` (Active / Inactive)
+- [x] First test: create a user, assert its role defaults to Customer. Run `pytest` and get green
 
 ### Phase 2: Catalog (week 2)
 
