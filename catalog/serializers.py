@@ -1,4 +1,4 @@
-from catalog.models import Category
+from catalog.models import Category,Brand
 from rest_framework import serializers
 
 
@@ -12,3 +12,8 @@ class AdminCategorySerializer(serializers.ModelSerializer):
         model = Category
         fields = ['id', 'name', 'status', 'created_at', 'updated_at']
         read_only_fields = ['status', 'created_at', 'updated_at']
+
+class BrandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Brand
+        fields = ['id', 'name','main_image']
