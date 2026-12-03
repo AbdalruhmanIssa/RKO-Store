@@ -3,9 +3,10 @@ from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from catalog.models import Category,Brand
-from catalog.serializers import AdminCategorySerializer, CategorySerializer,BrandSerializer
+from catalog.serializers import AdminBrandSerializer, AdminCategorySerializer, BrandSerializer, CategorySerializer
 from common import services
 from common.permissions import IsAdminRole
+from catalog import services as catalog_services
 
 # Create your views here.CONTROLLER
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -30,6 +31,24 @@ class AdminCategoryViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['patch'],url_path='toggle-status')
     def toggle_status(self, request, pk=None):
         category = self.get_object()
-        services.toggle_status(category)                             
+        services.toggle_status(category)
         return Response(self.get_serializer(category).data)
+
+
+class AdminBrandViewSet(viewsets.ModelViewSet):
+    queryset = Brand.objects.all()
+    serializer_class = AdminBrandSerializer
+    permission_classes = [IsAdminRole]
+
+    def perform_destroy(self, instance):
+        return catalog_services.delete_brand(instance)
+    def perform_update(self, serializer):
+        return catalog_services.update_brand(serializer.instance,serializer.validated_data)
+
+    @action(detail=True, methods=['patch'], url_path='toggle-status')
+    def toggle_status(self, request, pk=None):
+        brand = self.get_object()
+        services.toggle_status(brand)
+        return Response(self.get_serializer(brand).data)
+
 
