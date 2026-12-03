@@ -3,6 +3,13 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 
+# Every test saves uploaded files into a fresh temp folder, never into the real media/.
+# autouse=True: applied to all tests without being listed as a parameter.
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

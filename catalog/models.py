@@ -11,4 +11,10 @@ class Category(BaseModel):
     def __str__(self):
         return self.name
 
-
+class Brand(BaseModel):
+    name = models.CharField(max_length=100, unique=True)
+    main_image= models.ImageField(upload_to='brands/')
+    class Meta:
+        ordering = ['name']
+    def __str__(self):
+        return self.name
