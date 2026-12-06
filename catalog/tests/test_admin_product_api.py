@@ -48,8 +48,9 @@ def test_admin_list_includes_inactive_and_hidden_products(admin_api_client, make
 
     response = admin_api_client.get(reverse('admin-product-list'))
 
-    assert [p['name'] for p in response.data] == ['A Active', 'B Inactive', 'C In inactive category']
-    assert 'status' in response.data[0]
+    results = response.data['results']  # paginated
+    assert [p['name'] for p in results] == ['A Active', 'B Inactive', 'C In inactive category']
+    assert 'status' in results[0]
 
 
 @pytest.mark.django_db
@@ -142,8 +143,8 @@ def test_admin_product_list_query_count(admin_api_client, make_product, make_ima
     for i in range(3):
         product = make_product(name=f'Product {i}')
         product.images.create(image=make_image('front.png'))
-    # 1 products + JOINs, 1 images; force_authenticate means no user query
-    with django_assert_num_queries(2):
+    # 1 COUNT(*) for pagination, 1 products + JOINs, 1 images; force_authenticate means no user query
+    with django_assert_num_queries(3):
         admin_api_client.get(reverse('admin-product-list'))
 
 

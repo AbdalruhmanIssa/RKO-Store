@@ -11,7 +11,7 @@ from catalog.models import Brand, Category, Product
 
 def names(response):
     # Small helper so every assert reads like the list a customer sees
-    return [p['name'] for p in response.data]
+    return [p['name'] for p in response.data['results']]
 
 
 # ---------- Search (?search=) ----------
@@ -29,7 +29,7 @@ def test_search_with_no_match_returns_empty_list(api_client, make_product):
     make_product(name='iPhone 15')
     response = api_client.get(reverse('product-list'), {'search': 'laptop'})
     assert response.status_code == 200
-    assert response.data == []
+    assert response.data['results'] == []
 
 
 @pytest.mark.django_db
@@ -37,7 +37,7 @@ def test_search_never_finds_hidden_products(api_client, make_product):
     # Filters narrow the view's queryset (visible()), they never widen it
     make_product(name='iPhone 15', status=Product.Status.INACTIVE)
     response = api_client.get(reverse('product-list'), {'search': 'iphone'})
-    assert response.data == []
+    assert response.data['results'] == []
 
 
 # ---------- Filter (?category= / ?brand=) ----------
@@ -108,9 +108,9 @@ def test_filtered_list_query_count_is_fixed(api_client, make_product, make_image
     for i in range(3):
         product = make_product(name=f'Phone {i}')
         product.images.create(image=make_image('front.png'))
-    # 1 products (+ JOINs, + the WHEREs from the filters), 1 images.
+    # 1 COUNT(*) for pagination, 1 products (+ JOINs, + the WHEREs from the filters), 1 images.
     # Validating ?category= costs 1 more: django-filter checks the id exists.
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         api_client.get(reverse('product-list'), {'search': 'phone', 'category': category.id, 'ordering': 'price'})
 
 

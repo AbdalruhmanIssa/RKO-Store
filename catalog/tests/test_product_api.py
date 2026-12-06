@@ -15,7 +15,8 @@ def test_anonymous_can_list_products(api_client, make_product):
     make_product()
     response = api_client.get(reverse('product-list'))
     assert response.status_code == 200
-    assert len(response.data) == 1
+    # Paginated: the list is inside 'results'
+    assert len(response.data['results']) == 1
 
 
 @pytest.mark.django_db
@@ -23,7 +24,7 @@ def test_product_list_shows_only_active_products(api_client, make_product):
     make_product(name='Visible')
     make_product(name='Hidden', status=Product.Status.INACTIVE)
     response = api_client.get(reverse('product-list'))
-    assert [p['name'] for p in response.data] == ['Visible']
+    assert [p['name'] for p in response.data['results']] == ['Visible']
 
 
 @pytest.mark.django_db
@@ -92,9 +93,9 @@ def test_product_list_query_count_does_not_grow(make_product,make_image,api_clie
         product.images.create(image=make_image('front.png'))
         product.images.create(image=make_image('back.png'))
 
-    # 1 query for products + category + brand (JOINs), 1 for all their images,
-    # no matter how many products there are
-    with django_assert_num_queries(2):
+    # 1 COUNT(*) for pagination, 1 for products + category + brand (JOINs),
+    # 1 for all their images, no matter how many products there are
+    with django_assert_num_queries(3):
         api_client.get(reverse('product-list'))
 @pytest.mark.django_db      
 def test_product_without_brand_has_null_brand(make_product,api_client):
@@ -112,7 +113,7 @@ def test_product_in_inactive_category_is_hidden_from_list(api_client, make_produ
     category.status = Category.Status.INACTIVE
     category.save()
     response = api_client.get(reverse('product-list'))
-    assert response.data == []
+    assert response.data['results'] == []
 
 
 @pytest.mark.django_db

@@ -12,6 +12,7 @@ from catalog import services as catalog_services
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, status, viewsets   # filters = DRF's SearchFilter / OrderingFilter
 from catalog.filters import ProductFilter
+from common.pagination import StandardPagination
 
 # Create your views here.CONTROLLER
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -34,6 +35,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_class = ProductFilter
     search_fields = ['name']
     ordering_fields = ['price', 'name', 'created_at']
+    pagination_class = StandardPagination
 
 
 # ToggleStatusMixin first: it adds the toggle-status action (see common/views.py)
@@ -59,6 +61,7 @@ class AdminProductViewSet(ToggleStatusMixin, viewsets.ModelViewSet):
     queryset = Product.objects.select_related('category', 'brand').prefetch_related('images')
     serializer_class = AdminProductSerializer
     permission_classes = [IsAdminRole]
+    pagination_class= StandardPagination
 
     # The service creates a NEW object, so point serializer.instance at it:
     # the 201 response is built from serializer.instance (id, images...)
