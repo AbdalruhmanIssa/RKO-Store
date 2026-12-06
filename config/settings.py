@@ -46,6 +46,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     'rest_framework',
+    'django_filters',  # ?search= ?category= ?ordering= on list endpoints
 ]
 
 LOCAL_APPS = [

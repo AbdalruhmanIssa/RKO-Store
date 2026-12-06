@@ -9,6 +9,9 @@ from catalog.serializers import (AdminBrandSerializer, AdminCategorySerializer, 
 from common.permissions import IsAdminRole
 from common.views import ToggleStatusMixin
 from catalog import services as catalog_services
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, permissions, status, viewsets   # filters = DRF's SearchFilter / OrderingFilter
+from catalog.filters import ProductFilter
 
 # Create your views here.CONTROLLER
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -27,6 +30,10 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Product.objects.visible().select_related('category', 'brand').prefetch_related('images')
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_class = ProductFilter
+    search_fields = ['name']
+    ordering_fields = ['price', 'name', 'created_at']
 
 
 # ToggleStatusMixin first: it adds the toggle-status action (see common/views.py)
