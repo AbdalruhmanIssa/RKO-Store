@@ -5,10 +5,11 @@ Yours (step 4a) are at the bottom.'''
 from decimal import Decimal
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.models import Brand, Category, Product
+from catalog.models import Brand, Category, Product, ProductImage
 
 
 # ---------- Permissions ----------
@@ -146,4 +147,122 @@ def test_admin_product_list_query_count(admin_api_client, make_product, make_ima
         admin_api_client.get(reverse('admin-product-list'))
 
 
-# ---------- Yours (step 4a) ----------
+# ---------- Step 4b: extra images on create ----------
+
+@pytest.mark.django_db
+def test_admin_create_with_invalid_extra_image_returns_400(admin_api_client, make_image, category):
+    bad = SimpleUploadedFile('bad.png', b'not an image', content_type='image/png')
+    data = {'name': 'Pixel', 'price': '499.00', 'category': category.id,
+            'main_image': make_image(), 'uploaded_images': [make_image('ok.png'), bad]}
+
+    response = admin_api_client.post(reverse('admin-product-list'), data, format='multipart')
+
+    assert response.status_code == 400
+    # ListField errors are keyed by position: {1: [ErrorDetail(code='invalid_image')]}
+    assert response.data['uploaded_images'][1][0].code == 'invalid_image'
+    # Validation runs BEFORE anything is saved, so no half-created product
+    assert not Product.objects.exists()
+
+
+# ---------- Yours (step 4b) ----------
+
+@pytest.mark.django_db
+def test_admin_creates_product_with_extra_images(admin_api_client, make_image, category):
+    # Same key twice in multipart = a list on the server (C#: List<IFormFile> SubImages)
+    data = {'name': 'Pixel', 'price': '499.00', 'quantity': 5, 'category': category.id,
+            'main_image': make_image('pixel.png'),
+            'uploaded_images': [make_image('front.png'), make_image('back.png')]}
+
+    response = admin_api_client.post(reverse('admin-product-list'), data, format='multipart')
+
+    assert response.status_code == 201
+    # Saved: two ProductImage rows linked to the new product
+    assert Product.objects.get(name='Pixel').images.count() == 2
+    # Response is built from the SAVED product (perform_create set serializer.instance)
+    assert len(response.data['images']) == 2
+    # write_only: accepted on input, never echoed back
+    assert 'uploaded_images' not in response.data
+
+
+# ---------- Step 4c: update / delete through the API (viewset must call the services) ----------
+
+@pytest.mark.django_db
+def test_admin_delete_product_removes_row_and_files(admin_api_client, make_product, make_image):
+    product = make_product()
+    product.images.create(image=make_image('front.png'))
+    product_id = product.id
+    storage = product.main_image.storage
+    names = [product.main_image.name] + [img.image.name for img in product.images.all()]
+
+    response = admin_api_client.delete(reverse('admin-product-detail', args=[product_id]))
+
+    assert response.status_code == 204
+    assert not Product.objects.filter(id=product_id).exists()
+    assert not any(storage.exists(n) for n in names)
+
+
+@pytest.mark.django_db
+def test_admin_patch_new_main_image_deletes_old_file(admin_api_client, make_product, make_image):
+    product = make_product()
+    old_name = product.main_image.name
+    storage = product.main_image.storage
+
+    response = admin_api_client.patch(reverse('admin-product-detail', args=[product.id]),
+                                      {'main_image': make_image('new.png')}, format='multipart')
+
+    assert response.status_code == 200
+    assert 'products/new' in response.data['main_image']
+    assert not storage.exists(old_name)
+
+
+@pytest.mark.django_db
+def test_admin_patch_uploaded_images_adds_images(admin_api_client, make_product, make_image):
+    product = make_product()
+    product.images.create(image=make_image('first.png'))
+
+    response = admin_api_client.patch(reverse('admin-product-detail', args=[product.id]),
+                                      {'uploaded_images': [make_image('second.png')]}, format='multipart')
+
+    assert response.status_code == 200
+    # The response shows BOTH images: DRF clears the prefetch cache after perform_update,
+    # so it doesn't show the stale list loaded by prefetch_related('images')
+    assert len(response.data['images']) == 2
+    assert product.images.count() == 2
+
+
+@pytest.mark.django_db
+def test_admin_delete_one_image(admin_api_client, make_product, make_image):
+    product = make_product()
+    image = product.images.create(image=make_image('front.png'))
+    name, storage = image.image.name, image.image.storage
+
+    response = admin_api_client.delete(reverse('admin-product-delete-image', args=[product.id, image.id]))
+
+    assert response.status_code == 204
+    assert not ProductImage.objects.filter(id=image.id).exists()
+    assert not storage.exists(name)
+    assert Product.objects.filter(id=product.id).exists()
+
+
+@pytest.mark.django_db
+def test_admin_delete_image_of_another_product_returns_404(admin_api_client, make_product, make_image):
+    product = make_product(name='A')
+    other = make_product(name='B')
+    other_image = other.images.create(image=make_image('front.png'))
+
+    response = admin_api_client.delete(reverse('admin-product-delete-image', args=[product.id, other_image.id]))
+
+    assert response.status_code == 404
+    assert ProductImage.objects.filter(id=other_image.id).exists()
+
+
+@pytest.mark.django_db
+def test_customer_cannot_delete_product_image(api_client, customer_user, make_product, make_image):
+    product = make_product()
+    image = product.images.create(image=make_image('front.png'))
+    api_client.force_authenticate(user=customer_user)
+
+    response = api_client.delete(reverse('admin-product-delete-image', args=[product.id, image.id]))
+
+    assert response.status_code == 403
+    assert ProductImage.objects.filter(id=image.id).exists()

@@ -51,9 +51,12 @@ class ProductSerializer(serializers.ModelSerializer):
 class AdminProductSerializer(serializers.ModelSerializer):
     final_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     images = ProductImageSerializer(many=True, read_only=True)
+    # Several files under one multipart key (C#: List<IFormFile> SubImages).
+    # write_only: accepted on input, never in the response (that's what `images` is for)
+    uploaded_images = serializers.ListField(child=serializers.ImageField(), write_only=True, required=False)
 
     class Meta:
         model = Product
         fields = ['id', 'name', 'description', 'price', 'discount', 'final_price', 'quantity',
-                  'main_image', 'category', 'brand', 'images', 'status', 'created_at', 'updated_at']
+                  'main_image', 'category', 'brand', 'images', 'uploaded_images', 'status', 'created_at', 'updated_at']
         read_only_fields = ['status', 'created_at', 'updated_at']
