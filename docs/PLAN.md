@@ -128,11 +128,11 @@ Learn: settings, env vars, Postgres, custom user, the first test.
 Learn: ModelSerializer, ViewSets, routers, permissions, filtering, pagination.
 
 - [x] `Category`: admin CRUD + `toggle-status` action; customers only see Active ones
-- [ ] `Brand`: same as Category, plus `main_image` (`ImageField`)
-- [ ] `Product` + `ProductImage`: price, discount, quantity, category, optional brand, sub images
-- [ ] Customer endpoints are read-only (`ReadOnlyModelViewSet`); admin endpoints need `IsAdminRole`
-- [ ] Product list: search by name, filter by category/brand, order by price, paginate
-- [ ] Tests: a customer can't create a product (403); an inactive category is hidden; product detail returns its images
+- [x] `Brand`: same as Category, plus `main_image` (`ImageField`)
+- [x] `Product` + `ProductImage`: price, discount, quantity, category, optional brand, sub images
+- [x] Customer endpoints are read-only (`ReadOnlyModelViewSet`); admin endpoints need `IsAdminRole`
+- [x] Product list: search by name, filter by category/brand, order by price, paginate
+- [x] Tests: a customer can't create a product (403); an inactive category is hidden; product detail returns its images
 
 ### Phase 3: Auth (week 2–3)
 
@@ -238,8 +238,8 @@ Useful questions to ask me, beyond "fix this":
 
 Answer these before Phase 1 and I'll adjust the plan. Ask a teammate about the work ones; they're quick questions.
 
-- [ ] **Docker:** is Docker Desktop installed, or should we use the Windows Postgres installer?
-- [ ] **Python:** what does `python --version` print?
+- [x] **Docker:** is Docker Desktop installed, or should we use the Windows Postgres installer? (Docker Desktop; Postgres 16 runs as `rko-db`)
+- [x] **Python:** what does `python --version` print? (3.15.2)
 - [ ] **Team test tool:** do they use pytest or Django's built-in `TestCase`? (Use the same one here.)
 - [ ] **Team auth:** simplejwt, DRF tokens, sessions, or something else?
 - [ ] **Team libraries:** anything they always use (e.g. drf-spectacular, django-filter, factory-boy, ruff)?
