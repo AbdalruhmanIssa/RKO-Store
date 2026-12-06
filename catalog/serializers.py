@@ -1,4 +1,4 @@
-from catalog.models import Category,Brand
+from catalog.models import Brand, Category, Product, ProductImage
 from rest_framework import serializers
 
 
@@ -24,3 +24,22 @@ class AdminBrandSerializer(serializers.ModelSerializer):
         model = Brand
         fields = ['id', 'name', 'main_image', 'status', 'created_at', 'updated_at']
         read_only_fields = ['status', 'created_at', 'updated_at']
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = ['id', 'image']
+
+
+# Nested: category/brand come out as objects, not ids. The view must load them with
+# select_related/prefetch_related, or every product costs extra queries (N+1).
+class ProductSerializer(serializers.ModelSerializer):
+    category = CategorySerializer(read_only=True)
+    brand = BrandSerializer(read_only=True)
+    images = ProductImageSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Product
+        fields = ['id', 'name', 'description', 'price', 'discount', 'quantity', 'main_image',
+                  'category', 'brand','images']

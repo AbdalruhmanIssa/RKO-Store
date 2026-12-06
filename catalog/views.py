@@ -2,8 +2,9 @@
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from catalog.models import Category,Brand
-from catalog.serializers import AdminBrandSerializer, AdminCategorySerializer, BrandSerializer, CategorySerializer
+from catalog.models import Brand, Category, Product
+from catalog.serializers import (AdminBrandSerializer, AdminCategorySerializer, BrandSerializer,
+                                 CategorySerializer, ProductSerializer)
 from common import services
 from common.permissions import IsAdminRole
 from catalog import services as catalog_services
@@ -17,6 +18,13 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
 class BrandViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Brand.objects.active()
     serializer_class = BrandSerializer
+    permission_classes = [permissions.AllowAny]
+
+
+class ProductViewSet(viewsets.ReadOnlyModelViewSet):
+    # select_related = JOIN for FKs (category, brand); prefetch_related = 1 extra query for the reverse FK (images)
+    queryset = Product.objects.active().select_related('category', 'brand').prefetch_related('images')
+    serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
 
 
