@@ -12,7 +12,7 @@ import pytest
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.models import Category
+from catalog.models import Category,Brand
 
 
 # ---------- Permissions ----------
@@ -154,3 +154,31 @@ def test_customer_cannot_toggle_category_status(api_client, customer_user):
     response = api_client.patch(url)
 
     assert response.status_code == 403
+
+
+# ---------- Delete protection (step 4a) ----------
+
+@pytest.mark.django_db
+def test_deleting_category_with_products_returns_400(make_product, category, admin_api_client):
+    make_product(category=category)
+    url = reverse('admin-category-detail', args=[category.id])
+
+    response = admin_api_client.delete(url)
+
+    assert response.status_code == 400
+    assert response.data['detail']  # a message is there (KeyError if the key is missing)
+    assert Category.objects.filter(id=category.id).exists()
+
+
+@pytest.mark.django_db
+def test_deleting_brand_with_products_sets_their_brand_to_null(make_product, admin_api_client):
+    # Green from the start: SET_NULL never raises ProtectedError, so the handler must not affect it
+    brand = Brand.objects.create(name='abood')
+    product = make_product(brand=brand)
+    url = reverse('admin-brand-detail', args=[brand.id])
+
+    response = admin_api_client.delete(url)
+
+    assert response.status_code == 204
+    product.refresh_from_db()
+    assert product.brand is None

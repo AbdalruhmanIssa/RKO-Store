@@ -44,3 +44,16 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = ['id', 'name', 'description', 'price','final_price', 'discount', 'quantity', 'main_image',
                   'category', 'brand','images']
+
+
+# Admin side: category/brand are WRITTEN and READ as ids (ModelSerializer's default for a FK
+# is PrimaryKeyRelatedField), so the admin sends {"category": 3}. Customers get nested objects.
+class AdminProductSerializer(serializers.ModelSerializer):
+    final_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    images = ProductImageSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Product
+        fields = ['id', 'name', 'description', 'price', 'discount', 'final_price', 'quantity',
+                  'main_image', 'category', 'brand', 'images', 'status', 'created_at', 'updated_at']
+        read_only_fields = ['status', 'created_at', 'updated_at']

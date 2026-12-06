@@ -97,6 +97,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 REST_FRAMEWORK = {
     # APIClient sends JSON in tests (like a real client), not multipart form data
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
+    'EXCEPTION_HANDLER': 'common.exceptions.api_exception_handler',
 }
 
 
@@ -141,6 +142,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 MEDIA_URL='media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
