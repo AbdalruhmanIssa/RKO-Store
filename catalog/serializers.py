@@ -38,8 +38,9 @@ class ProductSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     brand = BrandSerializer(read_only=True)
     images = ProductImageSerializer(many=True, read_only=True)
+    final_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'description', 'price', 'discount', 'quantity', 'main_image',
+        fields = ['id', 'name', 'description', 'price','final_price', 'discount', 'quantity', 'main_image',
                   'category', 'brand','images']

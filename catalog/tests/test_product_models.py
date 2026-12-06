@@ -156,3 +156,44 @@ def test_admin_product_page_shows_images_inline(client, django_user_model, make_
     assert response.status_code == 200
     # the inline formset's prefix is the related_name: 'images'
     assert 'images-TOTAL_FORMS' in response.content.decode()
+
+@pytest.mark.django_db
+def test_visible_hides_product_in_inactive_category(make_product,category):
+    product = make_product()
+    category.status = Category.Status.INACTIVE
+    category.save()
+    assert not Product.objects.filter(id=product.id).visible().exists()
+
+@pytest.mark.django_db
+def test_visible_hides_inactive_brand_but_keeps_brandless_product(make_product):
+    brand = Brand.objects.create(name='Sam', status=Brand.Status.INACTIVE)
+    make_product(name='Galaxy', brand=brand)
+    brandless = make_product(name='No-name phone', brand=None)
+
+    # the inactive-brand product is gone, the brandless one must survive
+    assert list(Product.objects.visible()) == [brandless]
+
+
+@pytest.mark.django_db
+def test_final_price_applies_discount(make_product):
+    product = make_product(price=Decimal('200.00'),discount=Decimal('10'))
+    assert product.final_price == Decimal('180.00')
+
+@pytest.mark.django_db
+def test_visible_hides_inactive_product_itself(make_product):
+    make_product(name='Shown')
+    make_product(name='Off', status=Product.Status.INACTIVE)
+    assert [p.name for p in Product.objects.visible()] == ['Shown']
+
+
+@pytest.mark.django_db
+def test_final_price_without_discount_equals_price(make_product):
+    product = make_product(price=Decimal('999.99'))
+    assert product.final_price == Decimal('999.99')
+
+
+@pytest.mark.django_db
+def test_final_price_is_rounded_to_cents(make_product):
+    # 999.99 * 0.85 = 849.9915 -> 849.99
+    product = make_product(price=Decimal('999.99'), discount=Decimal('15'))
+    assert product.final_price == Decimal('849.99')

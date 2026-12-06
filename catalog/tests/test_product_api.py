@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 import pytest
 from django.urls import reverse
 
-from catalog.models import Product,Brand
+from catalog.models import Brand, Category, Product
 
 
 # ---------------------------------------------------------------------------
@@ -99,3 +101,30 @@ def test_product_without_brand_has_null_brand(make_product,api_client):
     product=make_product()
     response=api_client.get(reverse('product-detail',args=[product.id]))
     assert response.data['brand'] is None
+
+# ---------------------------------------------------------------------------
+# Step 3b: the customer API uses visible(), and sends final_price
+# ---------------------------------------------------------------------------
+
+@pytest.mark.django_db
+def test_product_in_inactive_category_is_hidden_from_list(api_client, make_product, category):
+    make_product()
+    category.status = Category.Status.INACTIVE
+    category.save()
+    response = api_client.get(reverse('product-list'))
+    assert response.data == []
+
+
+@pytest.mark.django_db
+def test_product_with_inactive_brand_detail_returns_404(api_client, make_product):
+    brand = Brand.objects.create(name='Sam', status=Brand.Status.INACTIVE)
+    product = make_product(brand=brand)
+    response = api_client.get(reverse('product-detail', args=[product.id]))
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_final_price_is_in_json_as_string(api_client, make_product):
+    product = make_product(price=Decimal('200.00'), discount=Decimal('10'))
+    response = api_client.get(reverse('product-detail', args=[product.id]))
+    assert response.data['final_price'] == '180.00'

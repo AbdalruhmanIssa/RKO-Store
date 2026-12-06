@@ -1,8 +1,10 @@
 from django.db import models
-from common.models import BaseModel
+from common.models import BaseModel, BaseQuerySet
 from django.core.validators import MinValueValidator,MaxValueValidator
 from decimal import Decimal
 from django.db.models import Q
+
+
 class Category(BaseModel):
     name = models.CharField(max_length=100, unique=True)
     class Meta:#like a configuration for the model, it allows you to specify things like ordering and verbose name
@@ -20,6 +22,20 @@ class Brand(BaseModel):
     def __str__(self):
         return self.name
 
+
+# Module level and ABOVE Product (Python runs top to bottom; Product uses it below).
+# Subclasses BaseQuerySet, so .active() is inherited and still chainable.
+class ProductQuerySet(BaseQuerySet):
+    def visible(self):
+        # What customers may see: the product AND its category are active,
+        # and the brand is either missing or active.
+        return (self.active()
+                .filter(category__status=Category.Status.ACTIVE)
+                # brand is nullable: a plain brand__status filter would drop brandless products
+                # (SQL: NULL = 'active' is not true), so allow "no brand" explicitly
+                .filter(Q(brand__isnull=True) | Q(brand__status=Brand.Status.ACTIVE)))
+
+
 class Product(BaseModel):
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -35,6 +51,8 @@ class Product(BaseModel):
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL,
                               null=True, blank=True, related_name='products')
+    # Replaces the `objects` inherited from BaseModel: keeps .active(), adds .visible()
+    objects = ProductQuerySet.as_manager()
 
     class Meta:
         ordering = ['name']
@@ -46,6 +64,12 @@ class Product(BaseModel):
 
     def __str__(self):
         return self.name
+
+    # @property = C# get-only property (public decimal FinalPrice => ...).
+    # Computed per instance from self's values; not a DB column, so no filter(final_price=...).
+    @property
+    def final_price(self):
+        return (self.price * (100 - self.discount) / 100).quantize(Decimal('0.01'))
 
 # Plain models.Model, not BaseModel: an image is part of its product (no status/timestamps of its own)
 class ProductImage(models.Model):

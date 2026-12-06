@@ -23,7 +23,7 @@ class BrandViewSet(viewsets.ReadOnlyModelViewSet):
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     # select_related = JOIN for FKs (category, brand); prefetch_related = 1 extra query for the reverse FK (images)
-    queryset = Product.objects.active().select_related('category', 'brand').prefetch_related('images')
+    queryset = Product.objects.visible().select_related('category', 'brand').prefetch_related('images')
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
 
