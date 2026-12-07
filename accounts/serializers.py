@@ -28,3 +28,10 @@ class RegisterSerializer(serializers.ModelSerializer):
             errors = serializers.as_serializer_error(exc)['non_field_errors']
             raise serializers.ValidationError({'password': errors})
         return attrs
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'email', 'username', 'role','full_name','city','street']
+        read_only_fields = ['email', 'username', 'role']
