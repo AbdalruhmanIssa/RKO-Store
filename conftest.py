@@ -1,10 +1,12 @@
 import io
+from decimal import Decimal
 from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
 import pytest
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from catalog.models import Category, Product
 
 # Every test saves uploaded files into a fresh temp folder, never into the real media/.
 # autouse=True: applied to all tests without being listed as a parameter.
@@ -52,3 +54,31 @@ def make_image():#filestrem
         return SimpleUploadedFile(name, image_bytes, content_type='image/png')
 
     return _make_image
+
+# Moved here from catalog/tests/conftest.py in Phase 4: the cart tests need products too.
+# A conftest.py inside an app's tests/ folder is only seen by the tests in that folder;
+# this root one is shared by every app.
+@pytest.fixture
+def category(db):
+    return Category.objects.create(name='Phones')
+
+
+# Factory fixture (same idea as make_image): returns a function, so one test can
+# create several products and change only the fields it cares about.
+#   make_product()                          -> a valid product with defaults
+#   make_product(price=Decimal('0'))        -> same, but price overridden
+# **overrides collects keyword arguments into a dict (like C# optional named args).
+@pytest.fixture
+def make_product(category, make_image):
+    def _make_product(**overrides):
+        fields = {
+            'name': 'iPhone',
+            'price': Decimal('999.99'),
+            'quantity': 10,
+            'category': category,
+            'main_image': make_image('iphone.png'),
+        }
+        fields.update(overrides)
+        return Product.objects.create(**fields)
+
+    return _make_product
