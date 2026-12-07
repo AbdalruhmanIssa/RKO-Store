@@ -21,14 +21,14 @@ def api_client():
 @pytest.fixture
 def customer_user(db, django_user_model):
     return django_user_model.objects.create_user(
-        username="customer", password="pass12345", role=User.Role.CUSTOMER
+        username="customer", email="customer@example.com", password="pass12345", role=User.Role.CUSTOMER
     )
 
 
 @pytest.fixture
 def admin_role_user(db, django_user_model):
     return django_user_model.objects.create_user(
-        username="admin", password="pass12345", role=User.Role.ADMIN
+        username="admin", email="admin@example.com", password="pass12345", role=User.Role.ADMIN
     )
 
 

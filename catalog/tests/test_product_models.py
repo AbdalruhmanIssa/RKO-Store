@@ -149,7 +149,7 @@ def test_product_image_str_is_its_path(make_product, make_image):
 # (pytest-django's `client` fixture), not our APIClient.
 @pytest.mark.django_db
 def test_admin_product_page_shows_images_inline(client, django_user_model, make_product):
-    superuser = django_user_model.objects.create_superuser(username='boss', password='pass12345')
+    superuser = django_user_model.objects.create_superuser(username='boss', email='boss@example.com', password='pass12345')
     client.force_login(superuser)
     product = make_product()
     response = client.get(reverse('admin:catalog_product_change', args=[product.id]))

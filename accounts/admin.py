@@ -9,11 +9,12 @@ class UserAdmin(BaseUserAdmin):
     list_display = ('username', 'email', 'full_name', 'role', 'is_staff', 'is_active')
     list_filter = BaseUserAdmin.list_filter + ('role',)
     search_fields = BaseUserAdmin.search_fields + ('full_name',)
+    
 
     fieldsets = BaseUserAdmin.fieldsets + (
         ('Profile', {'fields': ('full_name', 'city', 'street', 'role')}),
     )
 
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ('Profile', {'fields': ('full_name', 'role')}),
+        ('Profile', {'fields': ('email','full_name', 'role')}),
     )
