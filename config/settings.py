@@ -108,7 +108,8 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
 }
-
+PASSWORD_RESET_TIMEOUT =15*60
+FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:3000')
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 DATABASES = {'default': env.db('DATABASE_URL')}

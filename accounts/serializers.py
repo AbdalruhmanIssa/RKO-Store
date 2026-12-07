@@ -35,3 +35,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'email', 'username', 'role','full_name','city','street']
         read_only_fields = ['email', 'username', 'role']
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
