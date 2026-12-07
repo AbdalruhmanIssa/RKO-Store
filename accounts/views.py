@@ -1,9 +1,11 @@
 from rest_framework import generics
-from rest_framework.permissions import AllowAny,IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
 from accounts import services as accounts_services
-from accounts.serializers import RegisterSerializer,ProfileSerializer,ForgotPasswordSerializer
+from accounts.serializers import (ForgotPasswordSerializer, ProfileSerializer, RegisterSerializer,
+                                  ResetPasswordSerializer)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -13,8 +15,6 @@ class RegisterView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         serializer.instance = accounts_services.register_user(serializer.validated_data)
-
-
 
 
 class MeView(generics.RetrieveUpdateAPIView):
@@ -35,3 +35,14 @@ class ForgotPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         accounts_services.request_password_reset(serializer.validated_data['email'])
         return Response({'detail': 'If this email is registered, a reset-pass link is on its way.'})
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        accounts_services.reset_password(serializer.validated_data['user'], serializer.validated_data['new_password'])
+        return Response({'detail': 'Your password has been reset. You can log in now.'})
