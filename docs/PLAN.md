@@ -138,10 +138,10 @@ Learn: ModelSerializer, ViewSets, routers, permissions, filtering, pagination.
 
 Learn: simplejwt, custom serializers, sending email.
 
-- [ ] Register (customer role by default) and login returning JWT access + refresh
-- [ ] Role permission classes: `IsCustomer`, `IsAdminRole` (Admin or SuperAdmin)
-- [ ] Forgot password (send a code) and reset password; use Django's console email backend for now
-- [ ] Tests: wrong password returns 401; expired reset code is rejected; a blocked user can't log in
+- [x] Register (customer role by default) and login returning JWT access + refresh
+- [x] Role permission classes: `IsCustomer`, `IsAdminRole` (Admin or SuperAdmin)
+- [x] Forgot password (email a one-time reset link, not a code) and reset password; use Django's console email backend for now
+- [x] Tests: wrong password returns 401; expired reset link is rejected; a blocked user can't log in
 
 ### Phase 4: Cart (week 3)
 
