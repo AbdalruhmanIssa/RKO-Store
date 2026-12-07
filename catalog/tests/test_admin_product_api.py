@@ -17,8 +17,8 @@ from catalog.models import Brand, Category, Product, ProductImage
 @pytest.mark.django_db
 def test_anonymous_cannot_list_admin_products(api_client):
     response = api_client.get(reverse('admin-product-list'))
-    # 403 for now; becomes 401 in Phase 3 when JWT is the first authentication class
-    assert response.status_code == 403
+    # 401, not 403: no credentials at all, and JWT (the first auth class) asks for a Bearer token
+    assert response.status_code == 401
 
 
 @pytest.mark.django_db
@@ -31,7 +31,7 @@ def test_customer_cannot_list_admin_products(api_client, customer_user):
 @pytest.mark.django_db
 @pytest.mark.parametrize("role", [User.Role.ADMIN, User.Role.SUPERADMIN])
 def test_admin_roles_can_list_admin_products(api_client, role):
-    user = User.objects.create_user(username="staff", password="pass12345", role=role)
+    user = User.objects.create_user(username="staff", email="staff@example.com", password="pass12345", role=role)
     api_client.force_authenticate(user=user)
     response = api_client.get(reverse('admin-product-list'))
     assert response.status_code == 200
