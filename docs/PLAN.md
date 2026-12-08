@@ -147,10 +147,10 @@ Learn: simplejwt, custom serializers, sending email.
 
 Learn: per-user querysets, unique constraints, custom actions.
 
-- [ ] `CartItem(user, product, count)` with a unique (user, product) pair
-- [ ] Add to cart (adds to the count if already there), list with line totals and cart total, change count, remove, clear
-- [ ] Can't add more than the product's quantity in stock
-- [ ] Tests: two users never see each other's carts; adding the same product twice gives count 2
+- [x] `CartItem(user, product, count)` with a unique (user, product) pair
+- [x] Add to cart (adds to the count if already there), list with line totals and cart total, change count, remove, clear
+- [x] Can't add more than the product's quantity in stock
+- [x] Tests: two users never see each other's carts; adding the same product twice gives count 2
 
 ### Phase 5: Orders and checkout (week 4)
 
@@ -209,6 +209,17 @@ Your company's product is about data governance and compliance, so "who changed 
 - [ ] Record it from the services, not from signals, so it's explicit and testable
 - [ ] Admin endpoint to read the log, filtered by user or object
 
+### Bonus: object storage with Garage (S3-compatible, open source)
+
+Learn: Django's storage API, S3 buckets and keys, private files with presigned URLs. Garage is a self-hosted, S3-compatible object store, so the same code works with AWS S3 (= swapping `IFileStorage` from local disk to Azure Blob / S3 in .NET).
+
+- [ ] Run Garage in Docker as a single node (`garage.toml` with the S3 API on port 3900 and `s3_region = "garage"`), then `garage layout assign` + `garage layout apply`, `garage bucket create rko-media`, `garage key create rko-app`, `garage bucket allow --read --write --owner rko-media --key rko-app`
+- [ ] `pip install "django-storages[s3]"` (brings boto3); point `STORAGES['default']` at `storages.backends.s3.S3Storage` with `endpoint_url`, `region_name='garage'`, path-style addressing and the key from `.env`. Keep the local `media/` folder when those env vars are missing (same switch as the SMTP mailer)
+- [ ] Brand and product images upload to the bucket; the existing `delete_brand` / `delete_product` services delete from the bucket with no code change (they only call the storage API)
+- [ ] A private bucket: files are only reachable through presigned URLs that expire (`querystring_auth`, `querystring_expire`)
+- [ ] Tests never call Garage: the test settings keep local / in-memory storage; one optional integration test, skipped unless Garage is running
+- [ ] Ask the team which object store they use (AWS S3, MinIO, Garage, Azure Blob) and how they test file uploads
+
 ## Definition of done, and asking for help
 
 A step is done when all of these are true:
@@ -244,4 +255,4 @@ Answer these before Phase 1 and I'll adjust the plan. Ask a teammate about the w
 - [ ] **Team auth:** simplejwt, DRF tokens, sessions, or something else?
 - [ ] **Team libraries:** anything they always use (e.g. drf-spectacular, django-filter, factory-boy, ruff)?
 - [ ] **Stripe:** keep the Visa/Stripe step, or do cash-only checkout first?
-- [ ] **Time:** how many hours a day can you give this? I'll stretch or squeeze the weeks to match.
+- [x] **Time:** how many hours a day can you give this? I'll stretch or squeeze the weeks to match. (9 to 5 on Tue/Wed/Thu Dec 8–10, aiming to finish on Thursday)
