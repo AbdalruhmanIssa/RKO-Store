@@ -213,11 +213,11 @@ Your company's product is about data governance and compliance, so "who changed 
 
 Learn: Django's storage API, S3 buckets and keys, private files with presigned URLs. Garage is a self-hosted, S3-compatible object store, so the same code works with AWS S3 (= swapping `IFileStorage` from local disk to Azure Blob / S3 in .NET).
 
-- [ ] Run Garage in Docker as a single node (`garage.toml` with the S3 API on port 3900 and `s3_region = "garage"`), then `garage layout assign` + `garage layout apply`, `garage bucket create rko-media`, `garage key create rko-app`, `garage bucket allow --read --write --owner rko-media --key rko-app`
-- [ ] `pip install "django-storages[s3]"` (brings boto3); point `STORAGES['default']` at `storages.backends.s3.S3Storage` with `endpoint_url`, `region_name='garage'`, path-style addressing and the key from `.env`. Keep the local `media/` folder when those env vars are missing (same switch as the SMTP mailer)
-- [ ] Brand and product images upload to the bucket; the existing `delete_brand` / `delete_product` services delete from the bucket with no code change (they only call the storage API)
-- [ ] A private bucket: files are only reachable through presigned URLs that expire (`querystring_auth`, `querystring_expire`)
-- [ ] Tests never call Garage: the test settings keep local / in-memory storage; one optional integration test, skipped unless Garage is running
+- [x] Run Garage in Docker as a single node (`garage.toml` with the S3 API on port 3900 and `s3_region = "garage"`), then `garage layout assign` + `garage layout apply`, `garage bucket create rko-media`, `garage key create rko-app`, `garage bucket allow --read --write --owner rko-media --key rko-app`
+- [x] `pip install "django-storages[s3]"` (brings boto3); point `STORAGES['default']` at `storages.backends.s3.S3Storage` with `endpoint_url`, `region_name='garage'`, path-style addressing and the key from `.env`. Keep the local `media/` folder when those env vars are missing (same switch as the SMTP mailer)
+- [x] Brand and product images upload to the bucket; the existing `delete_brand` / `delete_product` services delete from the bucket with no code change (they only call the storage API)
+- [x] A private bucket: files are only reachable through presigned URLs that expire (`querystring_auth`, `querystring_expire`)
+- [x] Tests never call Garage: the test settings keep local / in-memory storage; one optional integration test, skipped unless Garage is running
 - [ ] Ask the team which object store they use (AWS S3, MinIO, Garage, Azure Blob) and how they test file uploads
 
 ## Definition of done, and asking for help
