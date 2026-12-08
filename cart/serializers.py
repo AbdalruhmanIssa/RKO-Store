@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from cart.models import CartItem
+from catalog.models import Product
 
 
 # One cart line (= AY Shop's CartResponse).
@@ -23,3 +24,12 @@ class CartItemSerializer(serializers.ModelSerializer):
 class CartSerializer(serializers.Serializer):
     items = CartItemSerializer(many=True)
     total = serializers.DecimalField(max_digits=12, decimal_places=2)
+
+
+# INPUT for POST /api/cart/ (a plain Serializer = an input DTO, like ForgotPasswordSerializer).
+class AddToCartSerializer(serializers.Serializer):
+    # queryset=visible(): a hidden product (inactive, or inactive category/brand) gets the SAME
+    # 400 as an id that doesn't exist: {"product": ["Invalid pk \"7\" - object does not exist."]}
+    # validated_data['product'] is the Product object, not the id.
+    product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.visible())
+    count = serializers.IntegerField(min_value=1, default=1)
