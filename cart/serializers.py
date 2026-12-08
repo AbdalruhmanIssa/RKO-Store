@@ -33,3 +33,9 @@ class AddToCartSerializer(serializers.Serializer):
     # validated_data['product'] is the Product object, not the id.
     product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.visible())
     count = serializers.IntegerField(min_value=1, default=1)
+
+
+# INPUT for PATCH /api/cart/<id>/: only the new count. The product of a line never changes
+# (any other key in the body, like "product", is ignored). min_value=1: 0 -> 400, use DELETE.
+class ChangeCountSerializer(serializers.Serializer):
+    count = serializers.IntegerField(min_value=1)

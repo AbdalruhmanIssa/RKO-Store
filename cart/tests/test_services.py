@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import ValidationError
 
 from cart.models import CartItem
-from cart.services import add_to_cart
+from cart.services import add_to_cart, change_count
 
 
 @pytest.fixture
@@ -139,3 +139,65 @@ def test_the_price_is_never_stored_on_the_line(customer_user, make_product):
     product.save()
 
     assert CartItem.objects.with_totals().get().unit_price == Decimal('40.00')
+
+
+# ---------- step 4: change_count(item, count) -> CartItem ----------
+# SETS the count (PATCH), unlike add_to_cart which ADDS to it (POST).
+# The new count may not exceed product.quantity (same 'out_of_stock' error); count >= 1
+# is already checked by ChangeCountSerializer (and the database).
+
+@pytest.mark.django_db
+def test_change_count_sets_the_count_instead_of_adding(customer_user, product):
+    item = CartItem.objects.create(user=customer_user, product=product, count=2)
+
+    returned = change_count(item, 5)
+
+    assert returned.count == 5
+    item.refresh_from_db()
+    assert item.count == 5
+
+
+@pytest.mark.django_db
+def test_change_count_can_lower_the_count(customer_user, product):
+    item = CartItem.objects.create(user=customer_user, product=product, count=5)
+
+    change_count(item, 1)
+
+    item.refresh_from_db()
+    assert item.count == 1
+
+
+@pytest.mark.django_db
+def test_change_count_up_to_exactly_the_stock(customer_user, product):
+    item = CartItem.objects.create(user=customer_user, product=product, count=1)
+
+    change_count(item, 10)
+
+    item.refresh_from_db()
+    assert item.count == 10
+
+
+@pytest.mark.django_db
+def test_change_count_over_the_stock_is_refused_and_unchanged(customer_user, product):
+    item = CartItem.objects.create(user=customer_user, product=product, count=3)
+
+    with pytest.raises(ValidationError) as exc:
+        change_count(item, 11)
+
+    assert exc.value.get_codes() == {'count': ['out_of_stock']}
+    item.refresh_from_db()
+    assert item.count == 3
+
+
+@pytest.mark.django_db
+def test_change_count_writes_only_the_count_column(customer_user, product):
+    item = CartItem.objects.create(user=customer_user, product=product, count=3)
+
+    with CaptureQueriesContext(connection) as queries:
+        change_count(item, 4)
+
+    # save(update_fields=['count']): UPDATE ... SET "count" = 4 WHERE ..., no user_id / product_id
+    updates = [q['sql'] for q in queries.captured_queries if q['sql'].startswith('UPDATE')]
+    assert len(updates) == 1
+    set_part = updates[0].split('WHERE')[0]
+    assert '"user_id"' not in set_part and '"product_id"' not in set_part
