@@ -42,6 +42,15 @@ def admin_api_client(api_client, admin_role_user):
     return api_client
 
 
+# An APIClient logged in as the customer user (moved here from accounts/tests/test_me_api.py:
+# the cart and orders tests need it too). Don't use it together with admin_api_client in
+# one test: both log in the same api_client object.
+@pytest.fixture
+def customer_client(api_client, customer_user):
+    api_client.force_authenticate(user=customer_user)
+    return api_client
+
+
 # A factory: returns a function that builds a fresh, real 1x1 PNG upload on each call.
 # Real bytes are needed because the serializer's ImageField checks the file with Pillow.
 @pytest.fixture

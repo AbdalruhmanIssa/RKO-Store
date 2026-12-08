@@ -197,3 +197,10 @@ def test_final_price_is_rounded_to_cents(make_product):
     # 999.99 * 0.85 = 849.9915 -> 849.99
     product = make_product(price=Decimal('999.99'), discount=Decimal('15'))
     assert product.final_price == Decimal('849.99')
+
+
+@pytest.mark.django_db
+def test_final_price_rounds_half_cents_up(make_product):
+    # 10.01 * 0.50 = 5.005 -> 5.01 (half up, same as Postgres ROUND()), not 5.00 (Python's default)
+    product = make_product(price=Decimal('10.01'), discount=Decimal('50'))
+    assert product.final_price == Decimal('5.01')

@@ -1,7 +1,7 @@
 from django.db import models
 from common.models import BaseModel, BaseQuerySet
 from django.core.validators import MinValueValidator,MaxValueValidator
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import Q
 
 
@@ -69,7 +69,9 @@ class Product(BaseModel):
     # Computed per instance from self's values; not a DB column, so no filter(final_price=...).
     @property
     def final_price(self):
-        return (self.price * (100 - self.discount) / 100).quantize(Decimal('0.01'))
+        # ROUND_HALF_UP, like Postgres ROUND(): the cart computes this same price in the DB.
+        # Python's default is banker's rounding (5.005 -> 5.00, Postgres says 5.01).
+        return (self.price * (100 - self.discount) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 # Plain models.Model, not BaseModel: an image is part of its product (no status/timestamps of its own)
 class ProductImage(models.Model):

@@ -1,0 +1,25 @@
+from rest_framework import serializers
+
+from cart.models import CartItem
+
+
+# One cart line (= AY Shop's CartResponse).
+class CartItemSerializer(serializers.ModelSerializer):
+    # source='product.name' follows the FK: the view must select_related('product') (no N+1)
+    product_name = serializers.CharField(source='product.name', read_only=True)
+    # Not model fields: they are annotated by CartItemQuerySet.with_totals()
+    unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    line_total = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+
+    class Meta:
+        model = CartItem
+        fields = ['id', 'product', 'product_name', 'count', 'unit_price', 'line_total']
+
+
+# The whole cart (= AY Shop's CartResponseSummary). A plain Serializer used for OUTPUT only:
+# CartSerializer({'items': queryset, 'total': Decimal}).data
+# The total goes through a DecimalField so it comes out as a string ("1999.98") like the
+# line prices; a raw Decimal in a Response would be rendered as a float.
+class CartSerializer(serializers.Serializer):
+    items = CartItemSerializer(many=True)
+    total = serializers.DecimalField(max_digits=12, decimal_places=2)

@@ -17,12 +17,6 @@ def me_url():
     return reverse('auth-me')
 
 
-@pytest.fixture
-def customer_client(api_client, customer_user):
-    api_client.force_authenticate(user=customer_user)
-    return api_client
-
-
 # ---------- GET ----------
 
 def test_anonymous_cannot_read_me(api_client, me_url):
