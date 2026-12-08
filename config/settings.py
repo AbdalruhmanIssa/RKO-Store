@@ -110,6 +110,7 @@ SIMPLE_JWT = {
 }
 PASSWORD_RESET_TIMEOUT =15*60
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:3000')
+
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 DATABASES = {'default': env.db('DATABASE_URL')}
@@ -161,3 +162,35 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+# Real emails only when MAIL_PASSWORD is set in .env; otherwise they print in the runserver terminal.
+if env('MAIL_PASSWORD', default=''):
+    MAILERS['default'] = {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.gmail.com',
+            'port': 587,
+            'use_tls': True,
+            'username': env('MAIL_USER'),
+            'password': env('MAIL_PASSWORD'),
+        },
+    }
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='RKO Store <webmaster@localhost>')
+
+if env('S3_ENDPOINT_URL', default=''):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'endpoint_url': env('S3_ENDPOINT_URL'),
+                'bucket_name': env('S3_BUCKET'),
+                'access_key': env('S3_ACCESS_KEY'),
+                'secret_key': env('S3_SECRET_KEY'),
+                'region_name': 'garage',
+                'querystring_auth': True,
+                'querystring_expire': 15 * 60,
+                'file_overwrite': False,
+                'addressing_style': 'path'
+            },
+        },
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }

@@ -8,11 +8,17 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from catalog.models import Category, Product
 
-# Every test saves uploaded files into a fresh temp folder, never into the real media/.
+# Every test saves uploaded files into a fresh temp folder, never into the real media/
+# and never into Garage (even when .env switches settings.STORAGES to S3).
 # autouse=True: applied to all tests without being listed as a parameter.
+# Only the tests marked `garage` put the real STORAGES back (common/tests/test_object_storage.py).
 @pytest.fixture(autouse=True)
 def media_root(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
+    settings.STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
 
 
 @pytest.fixture

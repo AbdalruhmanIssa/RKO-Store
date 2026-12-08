@@ -1,0 +1,16 @@
+# Garage (S3-compatible object storage), one node for local development.
+# Mounted into the container as /etc/garage.toml. No secrets in here: the RPC secret
+# comes from the GARAGE_RPC_SECRET environment variable given to `docker run`.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1          # one node = one copy of each file
+
+# Node-to-node traffic (Garage talks to itself even with one node; the CLI uses it too)
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+# The S3 API that Django (boto3) calls. The region must match region_name in settings.py
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
