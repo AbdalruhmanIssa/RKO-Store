@@ -51,11 +51,14 @@ def test_admin_gets_403(admin_api_client, method, url):
 # ---------- checkout ----------
 
 @pytest.mark.django_db
-def test_checkout_returns_201_with_the_order(customer_client, shopper, make_product, mailoutbox):
+def test_checkout_returns_201_with_the_order(customer_client, shopper, make_product, mailoutbox,
+                                             django_capture_on_commit_callbacks):
     product = make_product(name='iPhone', price=Decimal('999.99'), quantity=5)
     CartItem.objects.create(user=shopper, product=product, count=2)
 
-    response = customer_client.post(LIST_URL)
+    # execute=True: run the on_commit callbacks (the email task) as a real COMMIT would
+    with django_capture_on_commit_callbacks(execute=True):
+        response = customer_client.post(LIST_URL)
 
     assert response.status_code == 201
     body = response.json()

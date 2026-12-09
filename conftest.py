@@ -22,6 +22,18 @@ def media_root(settings, tmp_path):
     }
 
 
+# Tests never talk to Redis or a worker: .delay() runs the task right away, in the test's own
+# process (eager mode), and an error inside the task is raised in the test instead of being
+# logged by a worker. Set on the app itself: Celery reads the CELERY_ settings only once.
+# Real Celery behaviour (the queue, retries with countdowns) is checked by hand with a worker.
+@pytest.fixture(autouse=True)
+def celery_eager():
+    from config import celery_app
+
+    celery_app.conf.task_always_eager = True
+    celery_app.conf.task_eager_propagates = True
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

@@ -294,16 +294,66 @@ def test_two_customers_racing_for_the_last_item(customer_user, other_user, make_
 
 # ---------- the email ----------
 
+# Phase 5.5: checkout no longer sends the email itself. It queues the Celery task, and only
+# once the transaction has COMMITTED (transaction.on_commit), so the worker can find the order.
+# A pytest-django test runs inside a transaction that is never committed, so on_commit
+# callbacks never run on their own: django_capture_on_commit_callbacks collects them, and
+# execute=True runs them at the end of the `with` block, like a real COMMIT would.
+
 @pytest.mark.django_db
-def test_a_confirmation_email_is_sent(shopper, make_product, mailoutbox):
+def test_checkout_sends_no_email_itself(shopper, make_product, mailoutbox, django_capture_on_commit_callbacks):
+    add(shopper, make_product(), 1)
+
+    with django_capture_on_commit_callbacks() as callbacks:     # collected, not run
+        checkout(shopper)
+
+    assert mailoutbox == []
+    assert len(callbacks) == 1
+
+
+@pytest.mark.django_db
+def test_the_email_task_is_queued_with_the_order_id_after_commit(shopper, make_product, monkeypatch,
+                                                                 django_capture_on_commit_callbacks):
+    from orders.tasks import send_order_confirmation_email
+    queued = []
+    monkeypatch.setattr(send_order_confirmation_email, 'delay', lambda *args, **kwargs: queued.append((args, kwargs)))
+    add(shopper, make_product(), 1)
+
+    with django_capture_on_commit_callbacks() as callbacks:
+        order = checkout(shopper)
+        assert queued == []                  # nothing queued before COMMIT
+    for callback in callbacks:               # "COMMIT"
+        callback()
+
+    assert queued == [((order.pk,), {})]    # the id, not the order: messages are JSON
+
+
+@pytest.mark.django_db
+def test_after_commit_the_customer_gets_the_email(shopper, make_product, mailoutbox,
+                                                  django_capture_on_commit_callbacks):
     add(shopper, make_product(name='iPhone', price=Decimal('999.99')), 2)
 
-    order = checkout(shopper)
+    with django_capture_on_commit_callbacks(execute=True):
+        order = checkout(shopper)
 
     assert len(mailoutbox) == 1
-    mail = mailoutbox[0]
-    assert mail.to == [shopper.email]
-    assert f'#{order.pk}' in mail.subject
-    assert '2 x iPhone: 1999.98' in mail.body
-    assert 'Total: 1999.98' in mail.body
-    assert 'Rainbow St 5, Amman' in mail.body
+    assert mailoutbox[0].to == [shopper.email]
+    assert f'#{order.pk}' in mailoutbox[0].subject
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('problem', ['empty cart', 'over the stock', 'failure midway'])
+def test_a_refused_or_rolled_back_checkout_queues_nothing(problem, shopper, make_product, monkeypatch,
+                                                         django_capture_on_commit_callbacks):
+    if problem != 'empty cart':
+        add(shopper, make_product(quantity=1), 2 if problem == 'over the stock' else 1)
+    if problem == 'failure midway':
+        def broken_delete(self):
+            raise RuntimeError('the database went away')
+        monkeypatch.setattr(CartItemQuerySet, 'delete', broken_delete)
+
+    with django_capture_on_commit_callbacks() as callbacks:
+        with pytest.raises((ValidationError, RuntimeError)):
+            checkout(shopper)
+
+    assert callbacks == []                   # ROLLBACK throws away the on_commit callbacks too

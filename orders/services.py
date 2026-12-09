@@ -1,5 +1,4 @@
 # Business rules for orders (= AY Shop's CheckOutService + OrderService).
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -8,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from cart.models import CartItem
 from catalog.models import Product
 from orders.models import Order, OrderItem
+from orders.tasks import send_order_confirmation_email
 
 
 # POST /api/orders/: turn the cart into an order. Checkout is NOT payment (payment is cash on
@@ -77,25 +77,11 @@ def checkout(user):
         # Only the lines just ordered (hidden ones stay)
         CartItem.objects.filter(pk__in=[line.pk for line in lines]).delete()
 
-    # After the block = after COMMIT. An email can't be rolled back, so it must never be sent
-    # for an order that might still be undone. Phase 5.5 moves this into a Celery task started
-    # with transaction.on_commit(), so a slow or failing mail server can't slow down or break
-    # the request.
-    send_order_confirmation(order)
+        # The confirmation email goes to the Celery worker, and only once this transaction has
+        # COMMITTED: on ROLLBACK the callback is thrown away, and the worker can never look for
+        # an order that isn't saved yet. A slow or failing mail server no longer touches the request.
+        transaction.on_commit(lambda: send_order_confirmation_email.delay(order.pk))
     return order
-
-
-# One small function on purpose: Phase 5.5 turns it into a @shared_task.
-def send_order_confirmation(order):
-    lines = '\n'.join(f'{item.count} x {item.product_name}: {item.line_total}' for item in order.items.all())
-    message = (
-        'Thank you for your order!\n\n'
-        f'{lines}\n\n'
-        f'Total: {order.total}\n'
-        'Payment: cash on delivery\n'
-        f'Shipping to: {order.street}, {order.city}\n'
-    )
-    send_mail(f'Your RKO Store order #{order.pk}', message, None, [order.user.email])
 
 
 # PATCH /api/admin/orders/<id>/status/: any move Order.can_change_to() allows.
