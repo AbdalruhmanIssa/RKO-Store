@@ -48,6 +48,7 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     'rest_framework',
     'django_filters',  # ?search= ?category= ?ordering= on list endpoints
+    'drf_spectacular',  # OpenAPI schema + Swagger UI (= Swashbuckle in ASP.NET)
 ]
 
 LOCAL_APPS = [
@@ -103,6 +104,29 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
             'rest_framework_simplejwt.authentication.JWTAuthentication',   # a dotted path STRING, not an import
         ],   
+    # drf-spectacular builds the OpenAPI schema by reading every view (= AddSwaggerGen)
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+# Swagger UI: /api/docs/   ReDoc: /api/redoc/   raw schema (YAML): /api/schema/
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'RKO Store API',
+    'DESCRIPTION': 'Django REST Framework rebuild of AY Shop. Log in with POST /api/auth/login/, '
+                   'then click Authorize and paste the access token.',
+    'VERSION': '1.0.0',
+    # the schema endpoint itself is not listed as an endpoint in the docs
+    'SERVE_INCLUDE_SCHEMA': False,
+    # Separate request and response shapes (UserRequest / User): read-only fields like id
+    # aren't shown as inputs, write-only ones like password aren't shown in replies, and
+    # image fields show as file uploads in requests.
+    'COMPONENT_SPLIT_REQUEST': True,
+    # Several models have a field named `status` with different choices (active/inactive vs
+    # the order statuses). Give each set its own name in the schema instead of Status1, Status2.
+    'ENUM_NAME_OVERRIDES': {
+        'ActiveStatusEnum': 'common.models.BaseModel.Status',
+        'OrderStatusEnum': 'orders.models.Order.Status',
+    },
+    # Keep the Authorize token when the page reloads
+    'SWAGGER_UI_SETTINGS': {'persistAuthorization': True},
 }
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),

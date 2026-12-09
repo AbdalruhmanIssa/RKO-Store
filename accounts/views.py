@@ -1,4 +1,5 @@
-from rest_framework import generics
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, serializers
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,10 +27,16 @@ class MeView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+# The {"detail": "..."} reply of the two password views, described for the docs only.
+MESSAGE = inline_serializer(name='Message', fields={'detail': serializers.CharField()})
+
+
+# A plain APIView has no serializer_class, so the docs can't guess its body: say it here.
 class ForgotPasswordView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(request=ForgotPasswordSerializer, responses=MESSAGE)
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -41,6 +48,7 @@ class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(request=ResetPasswordSerializer, responses=MESSAGE)
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

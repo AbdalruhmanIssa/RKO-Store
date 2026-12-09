@@ -1,5 +1,6 @@
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -77,6 +78,7 @@ class AdminProductViewSet(ToggleStatusMixin, viewsets.ModelViewSet):
         catalog_services.delete_product(instance)
 
     # DELETE /api/admin/products/<pk>/images/<image_id>/  (url name 'admin-product-delete-image')
+    @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=['delete'], url_path=r'images/(?P<image_id>\d+)')
     def delete_image(self, request, pk=None, image_id=None):
         product = self.get_object()

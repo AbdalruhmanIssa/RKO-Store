@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from cart.models import CartItem
@@ -21,6 +22,9 @@ class CartItemSerializer(serializers.ModelSerializer):
 # CartSerializer({'items': queryset, 'total': Decimal}).data
 # The total goes through a DecimalField so it comes out as a string ("1999.98") like the
 # line prices; a raw Decimal in a Response would be rendered as a float.
+# many=False (docs only): GET /api/cart/ is the `list` action, and the docs generator assumes
+# a list action returns an ARRAY. This one returns ONE object, so say so.
+@extend_schema_serializer(many=False)
 class CartSerializer(serializers.Serializer):
     items = CartItemSerializer(many=True)
     total = serializers.DecimalField(max_digits=12, decimal_places=2)

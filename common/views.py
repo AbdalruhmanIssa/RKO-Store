@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -13,6 +14,8 @@ from common import services
 class ToggleStatusMixin:
     # The router finds @action methods on parent classes too, so every viewset using
     # this mixin gets PATCH /<prefix>/<pk>/toggle-status/ (url name '<basename>-toggle-status').
+    # request=None: the docs would otherwise show the full serializer as the body; nothing is sent
+    @extend_schema(request=None)
     @action(detail=True, methods=['patch'], url_path='toggle-status')
     def toggle_status(self, request, pk=None):
         obj = self.get_object()           # 404 if missing, and runs the permission checks

@@ -1,4 +1,5 @@
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -23,13 +24,19 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
 
     # Per request: only this user's orders. get_object() searches inside it -> 404, not 403.
     def get_queryset(self):
+        # the docs generator calls this with no logged-in user (see CartViewSet)
+        if getattr(self, 'swagger_fake_view', False):
+            return Order.objects.none()
         return Order.objects.filter(user=self.request.user).prefetch_related('items')
 
     # Checkout: no body, everything comes from the cart and the profile.
+    # request=None: without it the docs would show OrderSerializer as the body to send.
+    @extend_schema(request=None, responses={201: OrderSerializer})
     def create(self, request, *args, **kwargs):
         order = services.checkout(request.user)   # 400: empty_cart, address_required, out_of_stock
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
         order = services.cancel_order(self.get_object())   # 400 invalid_transition if not Pending
@@ -51,6 +58,10 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
 
     # The method isn't named `status`: that would hide rest_framework's `status` module
     # inside this class. url_path / url_name give it the short URL and name anyway.
+    # The docs mark every PATCH field optional (DRF's default for PATCH); this view validates
+    # the whole body, so the description says what is really required.
+    @extend_schema(request=ChangeStatusSerializer, responses=AdminOrderSerializer,
+                   description='`status` is required. `tracking_number` is saved only with `shipped`.')
     @action(detail=True, methods=['patch'], url_path='status', url_name='status')
     def change_status(self, request, pk=None):
         serializer = ChangeStatusSerializer(data=request.data)
