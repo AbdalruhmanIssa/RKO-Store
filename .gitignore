@@ -4,3 +4,7 @@ __pycache__/
 media/
 *.pyc
 .pytest_cache/
+
+# Claude Code instructions: local only
+CLAUDE.md
+.claude/

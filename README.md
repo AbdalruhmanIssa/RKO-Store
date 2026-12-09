@@ -1,0 +1,130 @@
+# RKO Store API
+
+An e-commerce REST API built with **Django REST Framework** and **PostgreSQL**: catalog, JWT auth, cart, cash-on-delivery checkout, order tracking, sales reports in PDF and Word, and background jobs with Celery.
+
+It's a rebuild of my ASP.NET Core project [AY Shop](https://github.com/AbdalruhmanIssa/AY_Shop), made to learn Django the way my team works: test-first with pytest, one app per domain, and business rules in services.
+
+**API docs:** [rko-store-api.docs.buildwithfern.com](https://rko-store-api.docs.buildwithfern.com/rko-store-api) (every endpoint, with who can call it, what to send, and the errors you can get). When the server runs locally, Swagger is at `/api/docs/` and ReDoc at `/api/redoc/`.
+
+---
+
+## Features
+
+- **Accounts:** register, log in with email (JWT access + refresh tokens), profile, and password reset by email link. Roles: customer, admin, super admin.
+- **Catalog:** categories, brands and products with images. Customers see only active items; admins manage everything and switch items on and off. Products support search, filters (category, brand, price range), ordering and pagination.
+- **Cart:** one line per product, stock checked on every change, and prices worked out from the current price and discount when the cart is read.
+- **Orders:** checkout turns the cart into an order in one database transaction. Prices are copied onto the order, stock goes down, and the cart is emptied; if anything fails, nothing is saved. Orders move through `pending → approved → shipped → delivered`, and canceling puts the stock back.
+- **Reports:** a sales report for any date range as JSON, PDF or Word (.docx): totals, orders by status, and sales per product.
+- **Background jobs:** Celery with a Redis broker. The order confirmation email is sent by a worker after the order is saved, with retries if the mail server is down.
+- **File storage:** uploads go to the local `media/` folder, or to any S3-compatible storage ([Garage](https://garagehq.deuxfleurs.fr/) in development) when it's configured in `.env`.
+
+## Tech stack
+
+| | |
+|---|---|
+| Language / framework | Python, Django 6.1, Django REST Framework |
+| Database | PostgreSQL 16 (Docker) |
+| Auth | JWT (djangorestframework-simplejwt) |
+| Background jobs | Celery 5 + Redis |
+| Documents | ReportLab (PDF), python-docx (Word) |
+| API docs | drf-spectacular (OpenAPI 3, Swagger UI, ReDoc) |
+| Storage | django-storages (S3-compatible) |
+| Tests | pytest, pytest-django |
+
+## Project structure
+
+One Django app per business domain. Views and serializers stay thin; the rules live in each app's `services.py`.
+
+```
+accounts/   users, roles, JWT login, profile, password reset
+catalog/    categories, brands, products, images, filters
+cart/       cart lines and totals
+orders/     checkout, order status changes, Celery tasks
+reports/    sales report: queries, PDF and Word builders
+common/     shared base model, permissions, pagination, error handler
+config/     settings, URLs, Celery app
+docs/       learning plan and phase notes
+```
+
+## A few things worth a look
+
+- **Checkout under concurrency:** product rows are locked with `select_for_update()`, always in the same order to avoid deadlocks. A threaded test has two customers race for the last item and checks that exactly one wins and the other gets a clean `400`.
+- **Rollback is tested:** a test breaks the last step of checkout on purpose and checks that the order, the stock and the cart are all unchanged.
+- **Emails after commit:** the email task is queued with `transaction.on_commit`, so a worker never looks for an order that might still be rolled back.
+- **Query counts:** list endpoints are tested to run a fixed number of SQL queries (no N+1).
+- **The API schema is tested:** the OpenAPI schema is generated and validated in the test suite, with zero warnings.
+
+## Running it locally
+
+You need Python 3.12+, Docker, and Git.
+
+```powershell
+git clone https://github.com/AbdalruhmanIssa/RKO-Store.git
+cd RKO-Store
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Fill in `.env` (at least `SECRET_KEY` and the database password), then start PostgreSQL and Redis:
+
+```powershell
+docker run -d --name rko-db -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=rko_store -p 127.0.0.1:5432:5432 -v rko-db-data:/var/lib/postgresql/data postgres:16
+docker run -d --name rko-redis --restart unless-stopped -p 127.0.0.1:6379:6379 redis:7
+```
+
+Create the tables and an account for the Django admin:
+
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+New accounts are customers. To use the admin endpoints, open `http://127.0.0.1:8000/admin/` and set your user's role to **Admin**.
+
+Run the API and, in a second terminal, the Celery worker:
+
+```powershell
+python manage.py runserver
+celery -A config worker -l info --pool=solo
+```
+
+`--pool=solo` is needed on Windows only. Without `MAIL_PASSWORD` in `.env`, emails are printed in the terminal instead of being sent.
+
+## Tests
+
+```powershell
+pytest -q
+```
+
+About 560 tests. They need the PostgreSQL container but never Redis: Celery tasks run inside the test process. Tests marked `garage` talk to a real Garage server and are skipped unless `S3_ENDPOINT_URL` is set (`pytest -m garage` runs only those).
+
+## Endpoints
+
+| Area | Endpoints | Who |
+|---|---|---|
+| Auth | `POST auth/register/`, `auth/login/`, `auth/refresh/`, `auth/password/forgot/`, `auth/password/reset/`; `GET/PATCH auth/me/` | anyone / logged in |
+| Catalog | `GET products/`, `products/{id}/`, `categories/`, `brands/` | anyone |
+| Catalog admin | CRUD on `admin/categories/`, `admin/brands/`, `admin/products/`, plus `toggle-status/` and image delete | admin |
+| Cart | `GET/POST cart/`, `PATCH/DELETE cart/{id}/`, `DELETE cart/clear/` | customer |
+| Orders | `POST orders/` (checkout), `GET orders/`, `GET orders/{id}/`, `POST orders/{id}/cancel/` | customer |
+| Orders admin | `GET admin/orders/?status=`, `GET admin/orders/{id}/`, `PATCH admin/orders/{id}/status/` | admin |
+| Reports | `GET admin/reports/sales/`, `sales/pdf/`, `sales/docx/` | admin |
+
+All paths start with `/api/`. The [API docs](https://rko-store-api.docs.buildwithfern.com/rko-store-api) have the details.
+
+## Status
+
+- [x] Project setup, catalog, auth, cart
+- [x] Orders with cash on delivery
+- [x] Sales reports (JSON, PDF, Word) and Swagger docs
+- [x] S3-compatible file storage (Garage)
+- [ ] Celery: order emails in a background task (in progress), hourly cancel of stale orders
+- [ ] Product reviews, user management
+
+## How this was built
+
+This is a learning project. I'm a .NET developer (ASP.NET Core, EF Core) learning Django REST Framework for a new role, so I rebuilt my own C# project feature by feature, following the plan in [docs/PLAN.md](docs/PLAN.md). My notes for each phase are in [docs/notes/](docs/notes/).
+
+I used [Claude Code](https://claude.com/claude-code), an AI coding assistant, as a tutor: it explained Django concepts by comparing them with .NET, reviewed my code, and wrote most of the tests. For some later features (checkout, the reports and the Swagger setup) it wrote the code and I reviewed it.
