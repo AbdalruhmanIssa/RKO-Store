@@ -199,6 +199,9 @@ if env('MAIL_PASSWORD', default=''):
         },
     }
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='RKO Store <webmaster@localhost>')
+# Celery (Phase 5.5). Redis runs in Docker as rko-redis.
+CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://127.0.0.1:6379/0')
+CELERY_TIMEZONE = TIME_ZONE
 
 if env('S3_ENDPOINT_URL', default=''):
     STORAGES = {
