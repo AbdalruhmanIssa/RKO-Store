@@ -6,6 +6,7 @@ from django.core.mail import send_mail
 
 from orders.models import Order
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,3 +28,9 @@ def send_order_confirmation_email(order_id):
         f'Shipping to: {order.street}, {order.city}\n'
     )
     send_mail(f'Your RKO Store order #{order.pk}', message, None, [order.user.email])
+
+@shared_task
+def cancel_stale_orders():
+    # Imported here, not at the top
+    from orders import services
+    return services.cancel_stale_orders ()

@@ -8,3 +8,6 @@ media/
 # Claude Code instructions: local only
 CLAUDE.md
 .claude/
+
+# Celery Beat keeps its "last run" times here (created by `celery -A config beat`)
+celerybeat-schedule*

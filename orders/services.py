@@ -1,4 +1,5 @@
 # Business rules for orders (= AY Shop's CheckOutService + OrderService).
+from datetime import timedelta
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -8,7 +9,6 @@ from cart.models import CartItem
 from catalog.models import Product
 from orders.models import Order, OrderItem
 from orders.tasks import send_order_confirmation_email
-
 
 # POST /api/orders/: turn the cart into an order. Checkout is NOT payment (payment is cash on
 # delivery): it's the bookkeeping that must be all-or-nothing.
@@ -118,3 +118,15 @@ def _move(order, new_status, tracking_number='', only_from=None):
         order.status = new_status
         order.save(update_fields=['status', 'shipped_date', 'tracking_number', 'updated_at'])
     return order
+
+
+def cancel_stale_orders():
+    cutoff = timezone.now() - timedelta(hours=24)
+    canceled = 0
+    for order in Order.objects.filter(status=Order.Status.PENDING, created_at__lte=cutoff):
+        try:
+            cancel_order(order)
+        except ValidationError:
+            continue
+        canceled += 1
+    return canceled

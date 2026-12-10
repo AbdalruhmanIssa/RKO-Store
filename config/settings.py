@@ -15,7 +15,7 @@ from pathlib import Path
 
 import environ
 from datetime import timedelta
-
+from celery.schedules import crontab
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -203,6 +203,13 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='RKO Store <webmaster@loc
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://127.0.0.1:6379/0')
 CELERY_TIMEZONE = TIME_ZONE
 
+
+CELERY_BEAT_SCHEDULE = {
+    'cancel-stale-orders': {
+        'task': 'orders.tasks.cancel_stale_orders',
+        'schedule': crontab(minute=0),
+    },
+}
 if env('S3_ENDPOINT_URL', default=''):
     STORAGES = {
         'default': {
