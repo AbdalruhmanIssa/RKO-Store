@@ -127,4 +127,4 @@ All paths start with `/api/`. The [API docs](https://rko-store-api.docs.buildwit
 
 This is a learning project. I'm a .NET developer (ASP.NET Core, EF Core) learning Django REST Framework for a new role, so I rebuilt my own C# project feature by feature, following the plan in [docs/PLAN.md](docs/PLAN.md). My notes for each phase are in [docs/notes/](docs/notes/).
 
-I used [Claude Code](https://claude.com/claude-code), an AI coding assistant, as a tutor: it explained Django concepts by comparing them with .NET, reviewed my code, and wrote most of the tests. For some later features (checkout, the reports and the Swagger setup) it wrote the code and I reviewed it.
+I used [Claude Code](https://claude.com/claude-code), an AI coding assistant, as a tutor: it explained Django concepts by comparing them with .NET, reviewed my code, and wrote most of the tests. 
