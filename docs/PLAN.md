@@ -156,24 +156,25 @@ Learn: per-user querysets, unique constraints, custom actions.
 
 Learn: service layer, `transaction.atomic()`, calling an external API, mocking it in tests.
 
-- [ ] `Order` (status Pending / Canceled / Approved / Shipped / Delivered, payment method Cash / Visa, total, tracking) + `OrderItem` (price copied at checkout time)
-- [ ] `orders/services.py: checkout(user, payment_method)`: one atomic transaction that turns the cart into an order, lowers stock and clears the cart
-- [ ] Cash checkout end to end
+- [x] `Order` (status Pending / Canceled / Approved / Shipped / Delivered, payment method Cash / Visa, total, tracking) + `OrderItem` (price copied at checkout time). Cash only: Stripe was dropped
+- [x] `orders/services.py: checkout(user, payment_method)`: one atomic transaction that turns the cart into an order, lowers stock and clears the cart. Cash only, so it is `checkout(user)`
+- [x] Cash checkout end to end
 - [ ] Visa: Stripe test mode Checkout Session + success endpoint (same as your `CheckOutService`)
-- [ ] Admin: list orders by status; change status (sets `shipped_date` when Shipped)
-- [ ] Order confirmation email
-- [ ] Tests: empty cart can't check out; stock drops after checkout; if something fails midway, nothing is saved; Stripe is mocked, never called for real
+- [x] Admin: list orders by status; change status (sets `shipped_date` when Shipped)
+- [x] Order confirmation email
+- [x] Tests: empty cart can't check out; stock drops after checkout; if something fails midway, nothing is saved; Stripe is mocked, never called for real (no Stripe: cash only)
 
 ### Phase 5.5: Background jobs with Celery (week 4–5)
 
 Learn: task queues, workers, brokers, scheduled jobs. Your team uses Celery; it's the Django equivalent of Hangfire or an `IHostedService` worker.
 
-- [ ] Run Redis in Docker as the broker (`docker run -d --name rko-redis -p 6379:6379 redis:7`); `pip install celery redis`
-- [ ] `config/celery.py` + load it in `config/__init__.py`; start a worker with `celery -A config worker -l info` (on Windows add `--pool=solo`)
-- [ ] Move the order confirmation email into an `orders/tasks.py` `@shared_task`, and call it with `.delay()` after checkout commits (`transaction.on_commit`)
+- [x] Run Redis in Docker as the broker (`docker run -d --name rko-redis -p 6379:6379 redis:7`); `pip install celery redis`
+- [x] `config/celery.py` + load it in `config/__init__.py`; start a worker with `celery -A config worker -l info` (on Windows add `--pool=solo`)
+- [x] Move the order confirmation email into an `orders/tasks.py` `@shared_task`, and call it with `.delay()` after checkout commits (`transaction.on_commit`)
 - [ ] Handle the Stripe webhook in a task, so the request returns fast
-- [ ] Celery Beat job: every hour, cancel orders left Pending/unpaid for 24h+ and return their stock
-- [ ] Tests: call the task function directly (no worker needed); assert `.delay()` is called after checkout; the cancel job only touches old unpaid orders
+- [x] Celery Beat job: every hour, cancel orders left Pending/unpaid for 24h+ and return their stock
+- [x] Bonus: Celery Beat emails the admins last week's sales report every Monday, with the PDF and Word files attached (`reports/tasks.py`)
+- [x] Tests: call the task function directly (no worker needed); assert `.delay()` is called after checkout; the cancel job only touches old unpaid orders
 - [ ] Ask the team which broker they use (Redis, RabbitMQ, or their cache tool) and match it
 
 ### Phase 6: Reviews (week 5)
@@ -195,9 +196,9 @@ Learn: admin-only actions, object-level checks.
 
 Learn: what makes a project production-ready and team-ready.
 
-- [ ] Reports: product sales and order totals with `annotate` / `Sum` / `Count` (PDF export optional)
-- [ ] Swagger docs with drf-spectacular
-- [ ] Test coverage at 80% or more (`pytest --cov`)
+- [x] Reports: product sales and order totals with `annotate` / `Sum` / `Count` (PDF export optional). Done with JSON, PDF and Word
+- [x] Swagger docs with drf-spectacular
+- [x] Test coverage at 80% or more (`pytest --cov`): 99% of the app code on 2026-12-10
 - [ ] GitHub Actions running pytest on every push
 - [ ] README: what it is, how to run it, a screenshot of Swagger
 
@@ -254,5 +255,5 @@ Answer these before Phase 1 and I'll adjust the plan. Ask a teammate about the w
 - [ ] **Team test tool:** do they use pytest or Django's built-in `TestCase`? (Use the same one here.)
 - [ ] **Team auth:** simplejwt, DRF tokens, sessions, or something else?
 - [ ] **Team libraries:** anything they always use (e.g. drf-spectacular, django-filter, factory-boy, ruff)?
-- [ ] **Stripe:** keep the Visa/Stripe step, or do cash-only checkout first?
+- [x] **Stripe:** keep the Visa/Stripe step, or do cash-only checkout first? Cash only; Stripe dropped
 - [x] **Time:** how many hours a day can you give this? I'll stretch or squeeze the weeks to match. (9 to 5 on Tue/Wed/Thu Dec 8–10, aiming to finish on Thursday)

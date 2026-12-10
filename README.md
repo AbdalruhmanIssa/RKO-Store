@@ -16,6 +16,7 @@ It's a rebuild of my ASP.NET Core project [AY Shop](https://github.com/Abdalruhm
 - **Orders:** checkout turns the cart into an order in one database transaction. Prices are copied onto the order, stock goes down, and the cart is emptied; if anything fails, nothing is saved. Orders move through `pending → approved → shipped → delivered`, and canceling puts the stock back.
 - **Reports:** a sales report for any date range as JSON, PDF or Word (.docx): totals, orders by status, and sales per product.
 - **Background jobs:** Celery with a Redis broker. The order confirmation email is sent by a worker after the order is saved, with retries if the mail server is down.
+- **Scheduled jobs (Celery Beat):** every hour, orders left pending for 24 hours are canceled and their stock is put back. Every Monday, the admins get last week's sales report by email, with the PDF and Word files attached.
 - **File storage:** uploads go to the local `media/` folder, or to any S3-compatible storage ([Garage](https://garagehq.deuxfleurs.fr/) in development) when it's configured in `.env`.
 
 ## Tech stack
@@ -25,11 +26,11 @@ It's a rebuild of my ASP.NET Core project [AY Shop](https://github.com/Abdalruhm
 | Language / framework | Python, Django 6.1, Django REST Framework |
 | Database | PostgreSQL 16 (Docker) |
 | Auth | JWT (djangorestframework-simplejwt) |
-| Background jobs | Celery 5 + Redis |
+| Background jobs | Celery 5 + Redis, Celery Beat for scheduled jobs |
 | Documents | ReportLab (PDF), python-docx (Word) |
 | API docs | drf-spectacular (OpenAPI 3, Swagger UI, ReDoc) |
 | Storage | django-storages (S3-compatible) |
-| Tests | pytest, pytest-django |
+| Tests | pytest, pytest-django, pytest-cov |
 
 ## Project structure
 
@@ -39,8 +40,8 @@ One Django app per business domain. Views and serializers stay thin; the rules l
 accounts/   users, roles, JWT login, profile, password reset
 catalog/    categories, brands, products, images, filters
 cart/       cart lines and totals
-orders/     checkout, order status changes, Celery tasks
-reports/    sales report: queries, PDF and Word builders
+orders/     checkout, order status changes, Celery tasks (email, stale-order cancel)
+reports/    sales report: queries, PDF and Word builders, weekly email task
 common/     shared base model, permissions, pagination, error handler
 config/     settings, URLs, Celery app
 docs/       learning plan and phase notes
@@ -51,6 +52,7 @@ docs/       learning plan and phase notes
 - **Checkout under concurrency:** product rows are locked with `select_for_update()`, always in the same order to avoid deadlocks. A threaded test has two customers race for the last item and checks that exactly one wins and the other gets a clean `400`.
 - **Rollback is tested:** a test breaks the last step of checkout on purpose and checks that the order, the stock and the cart are all unchanged.
 - **Emails after commit:** the email task is queued with `transaction.on_commit`, so a worker never looks for an order that might still be rolled back.
+- **Scheduled jobs are safe to run twice:** the stale-order job cancels through the same service as a customer, under a row lock. An order an admin approves at that moment is skipped, and running the job again changes nothing.
 - **Query counts:** list endpoints are tested to run a fixed number of SQL queries (no N+1).
 - **The API schema is tested:** the OpenAPI schema is generated and validated in the test suite, with zero warnings.
 
@@ -83,14 +85,15 @@ python manage.py createsuperuser
 
 New accounts are customers. To use the admin endpoints, open `http://127.0.0.1:8000/admin/` and set your user's role to **Admin**.
 
-Run the API and, in a second terminal, the Celery worker:
+Run the API, the Celery worker and Celery Beat, each in its own terminal:
 
 ```powershell
 python manage.py runserver
 celery -A config worker -l info --pool=solo
+celery -A config beat -l info
 ```
 
-`--pool=solo` is needed on Windows only. Without `MAIL_PASSWORD` in `.env`, emails are printed in the terminal instead of being sent.
+`--pool=solo` is needed on Windows only. Beat is only needed for the scheduled jobs. To run one now instead of waiting, use `celery -A config call orders.tasks.cancel_stale_orders` (or `reports.tasks.send_weekly_sales_report`). Without `MAIL_PASSWORD` in `.env`, emails are printed in the terminal instead of being sent.
 
 ## Tests
 
@@ -98,7 +101,7 @@ celery -A config worker -l info --pool=solo
 pytest -q
 ```
 
-About 560 tests. They need the PostgreSQL container but never Redis: Celery tasks run inside the test process. Tests marked `garage` talk to a real Garage server and are skipped unless `S3_ENDPOINT_URL` is set (`pytest -m garage` runs only those).
+About 590 tests, covering 99% of the app code (`pytest --cov`). They need the PostgreSQL container but never Redis: Celery tasks run inside the test process. Tests marked `garage` talk to a real Garage server and are skipped unless `S3_ENDPOINT_URL` is set (`pytest -m garage` runs only those).
 
 ## Endpoints
 
@@ -120,11 +123,11 @@ All paths start with `/api/`. The [API docs](https://rko-store-api.docs.buildwit
 - [x] Orders with cash on delivery
 - [x] Sales reports (JSON, PDF, Word) and Swagger docs
 - [x] S3-compatible file storage (Garage)
-- [ ] Celery: order emails in a background task (in progress), hourly cancel of stale orders
+- [x] Celery: order emails in a background task, hourly cancel of stale orders, weekly sales report by email
 - [ ] Product reviews, user management
 
 ## How this was built
 
 This is a learning project. I'm a .NET developer (ASP.NET Core, EF Core) learning Django REST Framework for a new role, so I rebuilt my own C# project feature by feature, following the plan in [docs/PLAN.md](docs/PLAN.md). My notes for each phase are in [docs/notes/](docs/notes/).
 
-I used [Claude Code](https://claude.com/claude-code), an AI coding assistant, as a tutor: it explained Django concepts by comparing them with .NET, reviewed my code, and wrote most of the tests. 
+I used [Claude Code](https://claude.com/claude-code), an AI coding assistant, as a tutor: it explained Django concepts by comparing them with .NET, reviewed my code, and helped me with code.
