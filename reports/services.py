@@ -1,11 +1,17 @@
 # Read-only queries for the admin reports (some teams call these "selectors").
 # Everything is computed by the database with aggregate / annotate: no Python loops over orders.
+from datetime import timedelta
 from decimal import Decimal
 
+from django.core.mail import EmailMessage
 from django.db.models import Count, F, Sum
 from django.utils import timezone
 
+from accounts.models import User
 from orders.models import Order, OrderItem
+from reports.documents import sales_report_docx, sales_report_pdf, summary_rows
+
+DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 
 # The sales report as plain Python data (a dict). The JSON endpoint, the PDF and the Word
@@ -57,3 +63,38 @@ def sales_report(date_from=None, date_to=None):
         'by_status': by_status,
         'products': products,
     }
+
+
+# Phase 5.5 step 4: Celery Beat runs this every Monday (reports/tasks.py, CELERY_BEAT_SCHEDULE).
+# Emails last week's report to every admin, with the same PDF and Word files the download
+# endpoints serve. Nothing is computed twice: one report dict, now four views of it.
+#   today: injected so tests can pick the day (= .NET TimeProvider). NEVER write
+#   today=timezone.localdate() in the signature: Python evaluates a default ONCE, at import,
+#   and the worker would report the same week until it restarts.
+# Returns how many admins it emailed (shows up in the worker log).
+def send_weekly_sales_report(today=None):
+    today = today or timezone.localdate()
+    date_from = today - timedelta(days=7)      # run on Mon 14th: Mon 7th ..
+    date_to = today - timedelta(days=1)        # .. Sun 13th (today isn't over yet)
+
+    # values_list(flat=True) = LINQ .Select(u => u.Email): one query, plain strings.
+    recipients = list(
+        User.objects.filter(role__in=[User.Role.ADMIN, User.Role.SUPERADMIN], is_active=True)
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
+    if not recipients:
+        return 0
+
+    report = sales_report(date_from, date_to)
+    # The summary table as "Orders: 3" lines; [1:] skips the ['Measure', 'Value'] header.
+    body = '\n'.join(f'{label}: {value}' for label, value in summary_rows(report)[1:])
+    # EmailMessage, not send_mail: send_mail can't attach files. One email, every admin in To
+    # (staff only: for customers, send one each so nobody sees the other addresses).
+    message = EmailMessage(f'RKO Store sales report: {date_from} to {date_to}', body, to=recipients)
+    filename = f'sales-report-{date_from}-to-{date_to}'
+    # attach(name, bytes, mimetype) = new Attachment(new MemoryStream(bytes), name, type): never on disk.
+    message.attach(f'{filename}.pdf', sales_report_pdf(report), 'application/pdf')
+    message.attach(f'{filename}.docx', sales_report_docx(report), DOCX_TYPE)
+    message.send()
+    return len(recipients)

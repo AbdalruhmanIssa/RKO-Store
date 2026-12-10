@@ -209,7 +209,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'orders.tasks.cancel_stale_orders',
         'schedule': crontab(minute=0),
     },
+    # Crontab hours are in CELERY_TIMEZONE (UTC): Monday 06:00 UTC = 09:00 in Amman.
+    'weekly-sales-report': {
+        'task': 'reports.tasks.send_weekly_sales_report',
+        'schedule': crontab(minute=0, hour=6, day_of_week='monday'),
+    },
 }
+
 if env('S3_ENDPOINT_URL', default=''):
     STORAGES = {
         'default': {
