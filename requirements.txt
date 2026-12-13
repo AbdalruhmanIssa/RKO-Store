@@ -35,9 +35,11 @@ psycopg-binary==3.3.9
 Pygments==2.21.0
 PyJWT==2.15.1
 pypdf==7.3.1
+pypdfium2==5.15.2
 pytest==9.2.0
 pytest-cov==7.1.0
 pytest-django==4.14.0
+pytesseract==0.3.13
 python-dateutil==2.9.0.post0
 python-docx==1.2.0
 PyYAML==6.0.4

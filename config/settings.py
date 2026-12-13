@@ -59,6 +59,7 @@ LOCAL_APPS = [
     'orders',
     'reviews',
     'reports',
+    'documents',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -215,6 +216,16 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(minute=0, hour=6, day_of_week='monday'),
     },
 }
+
+# Document text extraction (documents app)
+DOCUMENT_MAX_UPLOAD_SIZE = 5 * 1024 * 1024        # bytes, checked by DocumentUploadSerializer
+DOCX_MAX_UNZIPPED_SIZE = 50 * 1024 * 1024         # a .docx is a zip: stops zip bombs
+# OCR for scanned PDF pages. Tesseract is a program, not a pip package: install it, then put
+# its full path in .env if it isn't on PATH. Without it, scanned pages come back empty.
+TESSERACT_CMD = env('TESSERACT_CMD', default='tesseract')
+OCR_LANGUAGES = env('OCR_LANGUAGES', default='eng')   # e.g. eng+ara (each needs its language pack)
+OCR_MAX_PAGES = env.int('OCR_MAX_PAGES', default=5)   # OCR takes 1-3 s a page, inside the request
+OCR_TIMEOUT = 30                                      # seconds per page
 
 if env('S3_ENDPOINT_URL', default=''):
     STORAGES = {

@@ -27,6 +27,7 @@ urlpatterns = [
     path('api/', include('cart.urls')),
     path('api/', include('orders.urls')),
     path('api/', include('reports.urls')),
+    path('api/', include('documents.urls')),
     # OpenAPI: the schema (YAML) + two UIs that read it
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
