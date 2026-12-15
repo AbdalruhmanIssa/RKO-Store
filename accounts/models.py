@@ -22,3 +22,12 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ["username"]
     def __str__(self):
         return self.username
+
+    # Phase 7: who may manage whom (block, unblock, change role). A higher rank manages a lower
+    # one only, never an equal: an Admin manages customers, a SuperAdmin manages admins and
+    # customers, nobody manages a SuperAdmin, and nobody manages themselves.
+    # A pure rule like Order.can_change_to(); common.permissions.CanManageUser calls it.
+    RANKS = {Role.CUSTOMER: 0, Role.ADMIN: 1, Role.SUPERADMIN: 2}
+
+    def outranks(self, other):
+        return self.RANKS.get(self.role, 0) > self.RANKS.get(other.role, 0)

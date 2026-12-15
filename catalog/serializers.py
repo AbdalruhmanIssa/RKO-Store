@@ -43,7 +43,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'description', 'price','final_price', 'discount', 'quantity', 'main_image',
-                  'category', 'brand','images']
+                  'category', 'brand','images', 'rate', 'reviews_count']
 
 
 # Admin side: category/brand are WRITTEN and READ as ids (ModelSerializer's default for a FK
@@ -58,5 +58,7 @@ class AdminProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'description', 'price', 'discount', 'final_price', 'quantity',
-                  'main_image', 'category', 'brand', 'images', 'uploaded_images', 'status', 'created_at', 'updated_at']
-        read_only_fields = ['status', 'created_at', 'updated_at']
+                  'main_image', 'category', 'brand', 'images', 'uploaded_images', 'rate', 'reviews_count',
+                  'status', 'created_at', 'updated_at']
+        # rate / reviews_count: only reviews/services.py writes them
+        read_only_fields = ['rate', 'reviews_count', 'status', 'created_at', 'updated_at']

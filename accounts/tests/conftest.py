@@ -5,6 +5,9 @@ import pytest
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from rest_framework.test import APIClient
+
+from accounts.models import User
 
 
 # A factory, like make_image: returns a function that builds the (uid, token) pair
@@ -25,3 +28,20 @@ def make_reset_link(monkeypatch):
         return uid, token
 
     return _make_reset_link
+
+
+# Phase 7: the top role. Created with the ORM, not through an endpoint: no endpoint can make one.
+@pytest.fixture
+def superadmin_user(db, django_user_model):
+    return django_user_model.objects.create_user(
+        username='boss', email='boss@example.com', password='pass12345', role=User.Role.SUPERADMIN
+    )
+
+
+# Its own APIClient, so a test can use it next to admin_api_client / customer_client
+# (those two share the root api_client object).
+@pytest.fixture
+def superadmin_client(superadmin_user):
+    client = APIClient()
+    client.force_authenticate(user=superadmin_user)
+    return client

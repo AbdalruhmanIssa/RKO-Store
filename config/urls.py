@@ -24,8 +24,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('catalog.urls')),
     path('api/auth/', include('accounts.urls')),
+    path('api/', include('accounts.admin_urls')),
     path('api/', include('cart.urls')),
     path('api/', include('orders.urls')),
+    path('api/', include('reviews.urls')),
     path('api/', include('reports.urls')),
     path('api/', include('documents.urls')),
     # OpenAPI: the schema (YAML) + two UIs that read it

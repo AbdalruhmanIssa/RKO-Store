@@ -91,7 +91,7 @@ def change_order_status(order, new_status, tracking_number=''):
 
 
 # POST /api/orders/<id>/cancel/: the customer may cancel only while the order is Pending.
-# Phase 5.5's Beat job cancels old Pending orders with change_order_status(order, CANCELED).
+# Phase 5.5's Beat job (cancel_stale_orders below) cancels old Pending orders with cancel_order(order).
 def cancel_order(order):
     return _move(order, Order.Status.CANCELED, only_from=Order.Status.PENDING)
 

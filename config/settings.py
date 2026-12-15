@@ -125,6 +125,9 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'ActiveStatusEnum': 'common.models.BaseModel.Status',
         'OrderStatusEnum': 'orders.models.Order.Status',
+        # every role (the user lists) vs the roles the change-role endpoint accepts
+        'UserRoleEnum': 'accounts.models.User.Role',
+        'AssignableRoleEnum': [('customer', 'Customer'), ('admin', 'Admin')],
     },
     # Keep the Authorize token when the page reloads
     'SWAGGER_UI_SETTINGS': {'persistAuthorization': True},

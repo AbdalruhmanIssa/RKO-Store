@@ -35,7 +35,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ProductFilter
     search_fields = ['name']
-    ordering_fields = ['price', 'name', 'created_at']
+    ordering_fields = ['price', 'name', 'created_at', 'rate']   # ?ordering=-rate: best rated first
     pagination_class = StandardPagination
 
 

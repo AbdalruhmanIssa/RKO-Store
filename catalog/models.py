@@ -51,6 +51,13 @@ class Product(BaseModel):
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL,
                               null=True, blank=True, related_name='products')
+    # Phase 6: the average review rate (0.00 = no reviews yet) and the number of reviews.
+    # Stored, not computed per request: lists stay at a fixed query count, and ?ordering=-rate
+    # is a plain ORDER BY. Only reviews/services.py writes them, after each review change.
+    # (= a denormalized column you'd keep in step from a service in EF Core.)
+    rate = models.DecimalField(max_digits=3, decimal_places=2, default=0,
+                               validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('5'))])
+    reviews_count = models.PositiveIntegerField(default=0)
     # Replaces the `objects` inherited from BaseModel: keeps .active(), adds .visible()
     objects = ProductQuerySet.as_manager()
 
@@ -60,6 +67,7 @@ class Product(BaseModel):
             models.CheckConstraint(condition=Q(price__gt=0), name='product_price_gt_0'),
             models.CheckConstraint(condition=Q(discount__gte=0) & Q(discount__lte=100),
                                    name='product_discount_0_100'),
+            models.CheckConstraint(condition=Q(rate__gte=0) & Q(rate__lte=5), name='product_rate_0_5'),
         ]
 
     def __str__(self):

@@ -59,3 +59,21 @@ class ResetPasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError({'new_password': errors})
         attrs['user'] = user                     # handed to the view through validated_data
         return attrs
+
+
+# ---------- Phase 7: user management ----------
+
+# Output only (= AY Shop's UserDTO). No password hash, no Django staff flags.
+class AdminUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'email', 'username', 'full_name', 'city', 'street', 'role', 'is_active', 'date_joined']
+        read_only_fields = fields
+
+
+# INPUT for PATCH /api/admin/users/<id>/role/ (= AY Shop's ChangeRoleRequest).
+# SuperAdmin is not a choice: SuperAdmins are made from the command line, never through the API.
+class ChangeRoleSerializer(serializers.Serializer):
+    ASSIGNABLE_ROLES = [User.Role.CUSTOMER, User.Role.ADMIN]
+
+    role = serializers.ChoiceField(choices=[(role.value, role.label) for role in ASSIGNABLE_ROLES])

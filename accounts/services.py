@@ -40,3 +40,32 @@ def user_from_reset_link(uid, token):
 def reset_password(user, new_password):
     user.set_password(new_password)
     user.save(update_fields=['password'])
+
+
+# ---------- Phase 7: user management (= AY Shop's UserService / UserRepository) ----------
+# Who may call these is decided before they run, by the view's permissions
+# (IsAdminRole, IsSuperAdmin, CanManageUser -> User.outranks). The services only write.
+#
+# Blocking = is_active=False, Django's own "may log in" flag (AY Shop used LockoutEnd).
+# Nothing else is needed: login (ModelBackend), refresh and every request (simplejwt's
+# JWTAuthentication) all refuse an inactive user, so tokens already given out stop at once.
+# update_fields: write only this column, so a stale copy of the user can't undo another change.
+
+def block_user(user):
+    user.is_active = False
+    user.save(update_fields=['is_active'])
+    return user
+
+
+def unblock_user(user):
+    user.is_active = True
+    user.save(update_fields=['is_active'])
+    return user
+
+
+# PATCH /api/admin/users/<id>/role/. The role is read from the database on each request
+# (JWTAuthentication loads the user), so a demoted admin loses the admin endpoints at once.
+def change_role(user, role):
+    user.role = role
+    user.save(update_fields=['role'])
+    return user
