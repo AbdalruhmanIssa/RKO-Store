@@ -11,3 +11,6 @@ CLAUDE.md
 
 # Celery Beat keeps its "last run" times here (created by `celery -A config beat`)
 celerybeat-schedule*
+
+# pytest --cov writes its data here
+.coverage

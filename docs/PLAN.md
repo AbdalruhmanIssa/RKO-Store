@@ -181,16 +181,16 @@ Learn: task queues, workers, brokers, scheduled jobs. Your team uses Celery; it'
 
 Learn: validation in serializers vs services, aggregates.
 
-- [ ] Customers can review a product only after an order with it is Delivered; one review per product
-- [ ] Rate 1–5; recalculate the product's average `rate` after each review
-- [ ] Tests: a customer who never bought it gets 400; average updates correctly
+- [x] Customers can review a product only after an order with it is Delivered; one review per product
+- [x] Rate 1–5; recalculate the product's average `rate` after each review. `rate` and `reviews_count` are stored on the product, and `?ordering=-rate` sorts by them
+- [x] Tests: a customer who never bought it gets 400; average updates correctly
 
 ### Phase 7: User management (week 5)
 
 Learn: admin-only actions, object-level checks.
 
-- [ ] Admin: list users, view one, block/unblock, change role (only a SuperAdmin can create Admins)
-- [ ] Tests: an Admin can't promote someone to SuperAdmin; a blocked user's token stops working
+- [x] Admin: list users, view one, block/unblock, change role (only a SuperAdmin can create Admins). You manage only users below your own role; SuperAdmin can't be given through the API
+- [x] Tests: an Admin can't promote someone to SuperAdmin; a blocked user's token stops working
 
 ### Phase 8: Polish (week 6)
 
@@ -199,8 +199,8 @@ Learn: what makes a project production-ready and team-ready.
 - [x] Reports: product sales and order totals with `annotate` / `Sum` / `Count` (PDF export optional). Done with JSON, PDF and Word
 - [x] Swagger docs with drf-spectacular
 - [x] Test coverage at 80% or more (`pytest --cov`): 99% of the app code on 2026-12-10
-- [ ] GitHub Actions running pytest on every push
-- [ ] README: what it is, how to run it, a screenshot of Swagger
+- [x] GitHub Actions running pytest on every push (`.github/workflows/tests.yml`, with PostgreSQL 16, Tesseract and a missing-migration check)
+- [x] README: what it is, how to run it, a screenshot of Swagger
 
 ### Bonus: audit log (useful for your job)
 

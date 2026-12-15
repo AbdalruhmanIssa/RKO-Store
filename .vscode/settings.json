@@ -1,4 +1,4 @@
 {
-    "python.terminal.useEnvFile": true,
+    
     "python.analysis.autoImportCompletions": false
 }

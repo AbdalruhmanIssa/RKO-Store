@@ -1,0 +1,59 @@
+# Runs the whole test suite on every push and pull request (Phase 8).
+# GitHub starts a fresh Ubuntu machine, a PostgreSQL 16 container next to it, installs the
+# requirements and runs pytest. A red run shows up on the commit and on the pull request.
+# (= an Azure DevOps / GitHub Actions pipeline running `dotnet test` for a .NET project.)
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+
+    # A side container for the job, like `docker run postgres:16` locally.
+    # The health check makes the job wait until Postgres accepts connections.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rko_store
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # What .env holds locally. Nothing here is a real secret: a throwaway key and a database
+    # that only lives for this run. Everything else has a default in settings.py
+    # (console emails, local media/ storage; no S3_ENDPOINT_URL, so the garage tests skip).
+    env:
+      SECRET_KEY: ci-only-not-a-real-secret
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/rko_store
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip            # reuses downloaded packages while requirements.txt is unchanged
+
+      # The program behind pytesseract, so the real-OCR test (marker `ocr`) runs here too
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      # Fails if a model changed without its migration being committed
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      # No Redis needed: the root conftest.py runs Celery tasks in the test process
+      - name: Run the tests
+        run: pytest -q --cov --cov-report=term
